@@ -318,7 +318,9 @@ const root = path.resolve(__dirname, '../..');
     const scripts=async enabled=>{
       const desktop=await page.isVisible('#desktopOptions');
       if(desktop)await page.click('#desktopOptions');
+      else await page.click('#phoneEdit');
       await page.setChecked('#runOnFetch',enabled);
+      if(!desktop)await page.click('#browseDone');
       if(desktop)await page.click('#desktopOptions');
     };
     const action=async selector=>{
@@ -329,6 +331,11 @@ const root = path.resolve(__dirname, '../..');
       if(escape){
         await page.focus('#browseClose');
         await page.keyboard.press('Escape');
+      }else if(page.viewportSize().width<=700){
+        if(await page.isVisible('#browseCompact'))await page.click('#browseCompact');
+        await page.click('#phoneMenu');
+        await page.click('#phoneSettings');
+        await page.getByRole('button',{name:'タブを残して閉じる',exact:true}).click();
       }else await page.click('#browseClose');
       await page.waitForSelector('#browsePanel',{state:'hidden'});
       await page.click('#sideBrowsing');
@@ -474,12 +481,12 @@ const root = path.resolve(__dirname, '../..');
       const bar=await page.locator('.lb-address-row').boundingBox();
       assert.ok(width<=700?Math.abs(bar.y+bar.height-height)<2:bar.y<70);
       if(width<=700)assert.ok(bar.height<=82);
-      assert.equal(await page.isVisible('#browseMore'),width<=700);
-      assert.equal(await page.isVisible('#browseSubmit svg'),width<=700);
+      assert.equal(await page.isVisible('#phoneMenu'),width<=700);
+      assert.equal(await page.isVisible('.lb-address-row .phone-search'),width<=700);
       assert.equal(await page.isVisible('#browseSubmit span'),false);
       assert.equal(await page.isVisible('#desktopOptions'),width>700);
       assert.ok(await page.locator('.lb-browser-brand img').evaluate(e=>e.naturalWidth>0));
-      assert.ok(await page.isVisible('#browseIcon'));
+      assert.equal(await page.isVisible('#browseIcon'),width>700);
       assert.equal(await page.isVisible('#desktopBrand'),width>700);
       assert.deepEqual(await page.locator('#browsePanel').evaluate(e=>[e.clientWidth,e.clientHeight,e.scrollWidth]),[width,height,width]);
     }
@@ -490,7 +497,11 @@ const root = path.resolve(__dirname, '../..');
     // Toolbar and shared tab state on a desktop and a compact screen.
     await page.setViewportSize({width:1200,height:820});
     const sheetButton=name=>page.locator('#browseSheet').getByRole('button',{name,exact:true});
-    const toolsMenu=()=>page.click('#browseTools');
+    const toolsMenu=async()=>{
+      if(page.viewportSize().width>700)return page.click('#browseTools');
+      await page.click('#phoneMenu');
+      await page.click('#phoneSettings');
+    };
     await page.fill('#browseAddress','example.org/features2');
     await page.press('#browseAddress','Enter');
     await page.waitForSelector('.lb-source-runner:not([inert])');
@@ -514,9 +525,11 @@ const root = path.resolve(__dirname, '../..');
     await page.waitForSelector('.lb-source-runner:not([inert])');
     assert.equal(await page.inputValue('#browseAddress'),'https://example.org/features2');
     await page.setViewportSize({width:375,height:740});
-    await page.click('#browseTabs');
+    await page.click('#phoneMenu');
+    await page.click('#phoneTabs');
     await page.waitForSelector('.lb-tab-cards');
     assert.equal(await page.locator('.lb-tab-cards .lb-tool-row').count(),2);
+    await page.click('#phoneTabOptions');
     await sheetButton('＋ 履歴を残さない').click();
     await page.fill('#browseAddress','example.org/navigation');
     await page.press('#browseAddress','Enter');
@@ -525,10 +538,11 @@ const root = path.resolve(__dirname, '../..');
     await sheetButton('履歴').click();
     assert.doesNotMatch(await page.innerText('#browseSheet'),/example.org\/navigation/);
     await page.click('#browseDone');
-    await page.click('#browseTabs');
+    await page.click('#phoneMenu');
+    await page.click('#phoneTabs');
     await page.locator('.lb-tab-cards [aria-current] .lb-tool-x').click();
     assert.equal(await page.innerText('#browseTabs'),'2');
-    await page.click('#browseDone');
+    await page.click('#phoneDone');
     await toolsMenu();
     await page.selectOption('#browseSheet select[aria-label="検索エンジン"]','Bing');
     await page.click('#browseDone');

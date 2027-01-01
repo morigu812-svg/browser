@@ -1,0 +1,255 @@
+/* iPhone compact layout. Leave the operating system's status and home areas to Safari. */
+@media(min-width:701px){
+  #browsePanel .phone{display:none!important}
+}
+@media(max-width:700px){
+  html body #browsePanel{
+    --phone-font:-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif;
+    --ios:#007aff;--text:#121215;--glass:#ffffffb8;--edge:#79798238;
+    --frost:blur(24px) saturate(165%);
+    --shine:inset 0 1px 1px #ffffffe6,inset 0 -1px 1px #ffffff64,0 0 0 .5px #16161c16,0 3px 15px #0002;
+    --bottom:max(14px,env(safe-area-inset-bottom));
+    --dock:calc(64px + var(--bottom));
+    font-family:var(--phone-font);-webkit-tap-highlight-color:transparent
+  }
+  html body.night-mode #browsePanel,#browsePanel.lb-private.lb-private{
+    --text:#f7f7f9;--paper:#1c1c1e;--glass:#242427c9;--surface:#38383b;--edge:#aaaaaf50;
+    --shine:inset 0 1px 1px #ffffff46,inset 0 -1px 1px #fff2,0 0 0 .5px #0003,0 4px 18px #0003;
+    --ios:#409cff;color-scheme:dark
+  }
+  #browsePanel .lb-tabs,#browsePanel .lb-home-name,#browsePanel #browseHomeSearch,
+  #browsePanel #sourceGuide>:is(.lb-run-option,#sourceChoose,.lb-home-help),#browsePanel .lb-address-row .lb-page-mode{display:none!important}
+  html body #browsePanel #browseReader{padding-top:env(safe-area-inset-top)}
+  html body #browsePanel #sourceGuide:not(:has(#browseFailure:not([hidden]))){
+    padding:calc(32px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) calc(24px + var(--dock)) max(20px,env(safe-area-inset-left))
+  }
+  #browsePanel #sourceGuide .lb-home-main{
+    width:min(100%,460px);margin:0;padding:0;display:flex;flex-direction:column;align-items:stretch;
+    --size:clamp(54px,17.2vw,74px);--home-ink:#fff;--caption-shadow:0 1px 4px #10234090
+  }
+  #browsePanel #sourceGuide.phone-plain .lb-home-main{--home-ink:var(--text);--caption-shadow:none}
+  #browsePanel .lb-home-main h2.phone{margin:0 0 13px;letter-spacing:-.04em;text-align:left}
+  #browsePanel .lb-home-main .lb-home-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 0;margin:0 -9px}
+  #browsePanel .lb-home-links .tile-holder{display:contents}
+  #browsePanel .lb-home-main .lb-home-links b{height:var(--size);width:var(--size);border-radius:23%;box-shadow:0 2px 8px #0002;font-size:calc(.58 * var(--size))}
+  #browsePanel .lb-home-main b.lb-tube i,#browsePanel .lb-home-main b.lb-git svg{transform:scale(1.27)}
+  #browsePanel .lb-home-links .phone-mark span{display:block;overflow:hidden;width:100%;text-overflow:ellipsis}
+  #browsePanel #phonePrivate{max-width:340px;text-align:center;margin:10vh auto 0;color:#fff}
+  #browsePanel #phonePrivate svg{margin:auto;width:48px;height:48px;stroke-width:1.5}
+  #browsePanel #phonePrivate h2{margin:16px auto 6px}
+  #browsePanel #phonePrivate p{font-size:15px;opacity:.8}
+  #browsePanel #phoneReading{margin-top:30px;display:flex;flex-direction:column}
+  #browsePanel #phoneReading small{display:block;font-size:13px;opacity:.7}
+  @layer mobile{
+    #browsePanel #sourceGuide.phone-plain:not(:has(#browseFailure:not([hidden]))){background:var(--surface)!important}
+    #browsePanel.lb-private #sourceGuide:not(:has(#browseFailure:not([hidden]))){background:linear-gradient(#3b3b40,#151518)!important}
+    #browsePanel .lb-home-main h2.phone,#browsePanel #phoneReading button:first-child{
+      font:700 22px/1.3 var(--phone-font)!important;color:var(--home-ink)!important;text-shadow:var(--caption-shadow)!important;padding:0!important;text-align:left!important;justify-content:start!important
+    }
+    #browsePanel .lb-home-main .lb-home-links button:not(.pc){
+      width:100%!important;min-width:0!important;height:auto!important;padding:0 2px!important;gap:6px!important;overflow:hidden!important;
+      font:400 clamp(11px,3.2vw,13px)/1.4 var(--phone-font)!important;color:var(--home-ink)!important;
+      background:transparent!important;text-shadow:var(--caption-shadow)!important
+    }
+    #browsePanel #phoneEdit{
+      align-self:center!important;margin:38px auto 0!important;padding:0 22px!important;height:38px!important;font:600 15px var(--phone-font)!important;
+      background:var(--glass)!important;box-shadow:var(--shine)!important;border-radius:30px!important;
+      -webkit-backdrop-filter:var(--frost)!important;backdrop-filter:var(--frost)!important
+    }
+    #browsePanel #phoneReading button:not(:first-child){
+      height:auto!important;display:block!important;margin-top:6px!important;text-align:left!important;padding:12px!important;overflow:hidden!important;text-overflow:ellipsis!important;
+      background:var(--glass)!important;font:500 15px var(--phone-font)!important
+    }
+  }
+
+  /* Address controls. The keyboard reduces the visual viewport, not the layout viewport. */
+  html body #browsePanel .lb-address-row{
+    --side:48px;--gap:8px;--inset:var(--bottom);padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));
+    touch-action:pan-y
+  }
+  html body #browsePanel .lb-address-row:before,html body #browsePanel .lb-address-row:after,
+  html body #browsePanel .lb-address-row .lb-omnibox,html body #browsePanel .lb-address-row .lb-omnibox:focus-within{
+    background:linear-gradient(155deg,#ffffff1f,transparent 58%),var(--glass)!important;
+    -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);box-shadow:var(--shine)!important
+  }
+  #browsePanel .lb-address-row:has(#browseAddress:focus){grid-template-columns:minmax(0,1fr) var(--side);--inset:9px}
+  #browsePanel .lb-address-row:has(#browseAddress:focus):before{display:none}
+  #browsePanel .lb-address-row:has(#browseAddress:focus):after{grid-column:2}
+  html body #browsePanel .lb-address-row:has(#browseAddress:focus) .lb-omnibox{grid-column:1;padding-left:17px}
+  html body #browsePanel .lb-address-row:has(#browseAddress:focus) #browseSubmit{grid-column:1}
+  html body #browsePanel .lb-address-row #browseAddress{font:400 16px var(--phone-font)!important;letter-spacing:-.025em}
+  #browsePanel .lb-address-row .phone-search{grid-area:1/2;justify-self:start;z-index:2;margin-left:13px;width:19px;height:19px;opacity:.64;pointer-events:none}
+  #browsePanel #phoneMenu{grid-area:1/3;z-index:2}
+  #browsePanel .phone-more{stroke-width:3.4;width:23px;height:23px}
+  #browsePanel #phoneCancel{grid-area:1/2;z-index:2}
+  #browsePanel #phoneMic{grid-area:1/2;justify-self:end;z-index:2}
+  #browsePanel #browseMore{grid-area:1/2;justify-self:start;z-index:2}
+  #browsePanel #browseMore svg.phone-page{width:20px;height:20px;stroke-width:1.75}
+  #browsePanel .lb-address-row #browsePrev svg,#browsePanel .lb-address-row #browseNext svg{width:23px;height:23px;stroke-width:1.9}
+  #browsePanel .lb-address-row #browseRefresh svg{width:21px;height:21px;stroke-width:1.9}
+  #browsePanel .lb-address-row:not(.has-url):not(:focus-within) .lb-omnibox{padding-inline:36px}
+  #browsePanel .lb-address-row:has(#phoneMic[hidden]):not(.has-url):not(:focus-within) .lb-omnibox{padding-right:14px}
+  #browsePanel .lb-address-row:has(#browseAddress:placeholder-shown) #browseAddress::placeholder{font-size:14px}
+  #browsePanel .lb-address-row.has-url:has(#browseMore:disabled) .lb-omnibox{padding-left:16px}
+  #browsePanel .lb-address-row.has-url:has(#browseMore:disabled) #browseHost{left:16px}
+  @layer mobile{
+    #browsePanel .lb-address-row #browseMore,#browsePanel .lb-address-row #phoneMic{width:44px!important}
+    #browsePanel .lb-address-row #browseMore svg:first-child,#browsePanel .lb-address-row:not(.has-url):has(#browseAddress:not(:placeholder-shown)) #browseMore,
+    #browsePanel .lb-address-row #browseMore:disabled,#browsePanel .lb-address-row #phoneMic[hidden],
+    #browsePanel .lb-address-row.has-url :is(.phone-search,#phoneMic),
+    #browsePanel .lb-address-row:has(#browseMore:enabled) .phone-search,
+    #browsePanel .lb-address-row:not(:has(#browseAddress:placeholder-shown)) :is(.phone-search,#phoneMic),
+    #browsePanel .lb-address-row:has(#browseAddress:placeholder-shown) #browseSubmit,
+    #browsePanel .lb-address-row:not(:has(#browseAddress:focus)) #phoneCancel,
+    #browsePanel .lb-address-row:has(#browseAddress:focus) :is(#browseMore,#browseRefresh,#browsePrev,#browseNext,#phoneMenu,.phone-search,#phoneMic){display:none!important}
+    #browsePanel .lb-address-row:has(#browseAddress:focus):not(:has(#browseAddress:placeholder-shown)) #browseSubmit{display:flex!important}
+    #browsePanel #browseCompact{box-shadow:var(--shine)!important;backdrop-filter:var(--frost)!important;-webkit-backdrop-filter:var(--frost)!important}
+  }
+  @media(max-width:375px){
+    html body #browsePanel .lb-address-row{--side:44px;--gap:6px;padding-inline:9px}
+  }
+  html body #browsePanel #sourceActions.is-open{right:auto;left:14px;bottom:calc(var(--dock) - 5px);border-radius:26px!important;padding:7px;width:min(265px,90vw);max-height:calc(var(--lb-view-height,100dvh) - var(--dock) - 16px);overflow:auto}
+
+  /* Compact action menu */
+  html body #browsePanel #browseShelf[data-view=quick]{
+    inset:auto max(16px,env(safe-area-inset-right)) var(--bottom) auto;width:min(252px,92vw);max-height:88dvh;
+    border-radius:32px!important;border:0!important;background:var(--glass)!important;
+    -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);box-shadow:var(--shine),0 6px 36px #0002;
+    transform-origin:bottom right;outline:none
+  }
+  #browseShelf[data-view=quick]::backdrop{background:transparent}
+  #browsePanel #browseShelf:is([data-view=quick],[data-view=tabs]) .lb-sheet-title{display:none}
+  #browsePanel #browseShelf:is([data-view=quick],[data-view=tabs]) .lb-sheet-shell:before{display:none}
+  #browsePanel #browseShelf[data-view=quick] .lb-sheet-shell{padding:0;max-height:88dvh}
+  #browsePanel #browseShelf[data-view=quick] #browseSheet{padding:10px 9px}
+  #browsePanel #browseShelf[data-view=quick] hr{margin:6px 9px;border:none;border-top:.5px solid var(--edge)}
+  #browsePanel #browseShelf[data-view=quick] svg{width:21px;height:21px;stroke-width:1.65}
+  #browsePanel .phone-pair{display:grid;grid-template-columns:1fr 1fr}
+  #browsePanel .phone-pair svg{fill:currentColor;stroke-width:1.1}
+  #browsePanel .phone-pair svg.phone-tabs{stroke-width:1.6}
+  @layer mobile{
+    #browsePanel #browseShelf[data-view=quick] button{
+      background:transparent!important;width:100%!important;height:46px!important;justify-content:start!important;padding:0 12px!important;gap:14px!important;font:400 16px var(--phone-font)!important
+    }
+    #browsePanel #browseShelf[data-view=quick] .phone-pair button{
+      height:65px!important;justify-content:center!important;flex-direction:column!important;gap:5px!important;font:500 12px var(--phone-font)!important
+    }
+    #browsePanel button.phone:active,#browsePanel .lb-home-links button:active{transform:scale(.95)!important;background:#8882!important}
+  }
+  #browsePanel .phone-options{display:grid;margin:0 0 14px;border-radius:21px;padding:4px 14px;background:var(--surface)}
+  #browsePanel .phone-options label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 0;margin:0;font:400 16px var(--phone-font);border-bottom:.5px solid var(--edge)}
+  #browsePanel .phone-options details{width:100%;margin:12px 0;font-size:14px;text-align:left}
+  @layer mobile{
+    #browsePanel #browseShelf .phone-options input[type=checkbox]{
+      appearance:none!important;-webkit-appearance:none!important;flex:none!important;order:1!important;width:48px!important;height:29px!important;margin:0!important;padding:3px!important;
+      background:#8886!important;border:none!important;border-radius:20px!important
+    }
+    #browsePanel .phone-options input[type=checkbox]:before{content:''!important;display:block!important;width:23px!important;height:23px!important;border-radius:50%!important;background:#fff!important;box-shadow:0 1px 4px #0003!important}
+    #browsePanel #browseShelf .phone-options input[type=checkbox]:checked{background:#34c759!important}
+    #browsePanel .phone-options input[type=checkbox]:checked:before{transform:translateX(19px)!important}
+    #browsePanel .phone-options #sourceChoose{height:44px!important;background:none!important;color:var(--ios)!important;font:400 16px var(--phone-font)!important}
+    #browsePanel #browseShelf[data-view=settings] .lb-tool-grid{grid-template-columns:1fr!important;gap:0!important}
+    #browsePanel #browseShelf[data-view=settings] .lb-tool-grid button{padding:0 14px!important;justify-content:start!important;height:46px!important;font:400 16px var(--phone-font)!important;gap:12px!important}
+  }
+
+  /* The grid scrolls under the floating top and bottom controls. */
+  html body #browsePanel #browseShelf[data-view=tabs]{
+    --top:max(12px,env(safe-area-inset-top));background:#e6e6eb8c!important;border:none!important;box-shadow:none;
+    height:var(--lb-view-height,100dvh);top:var(--lb-view-top,0px);outline:0;
+    -webkit-backdrop-filter:blur(44px) saturate(120%);backdrop-filter:blur(44px) saturate(120%)
+  }
+  html body.night-mode #browsePanel #browseShelf[data-view=tabs],
+  html body #browsePanel #browseShelf[data-view=tabs].private-tabs{
+    --text:white;--glass:#36363ad9;--surface:#242427;--paper:#161618;--edge:#fff3;--shine:inset 0 1px #fff2,0 2px 12px #0003;background:#121214bc!important
+  }
+  #browsePanel #browseShelf[data-view=tabs] .lb-sheet-shell{padding:0}
+  #browsePanel #browseShelf[data-view=tabs] #browseSheet{padding:calc(var(--top) + 54px) 15px calc(74px + var(--bottom));scroll-padding-block:calc(var(--top) + 54px) calc(74px + var(--bottom))}
+  #browsePanel #browseShelf[data-view=tabs] .lb-tab-cards{gap:14px;margin:0;order:0}
+  #browsePanel #browseShelf[data-view=tabs] .lb-tab-cards .lb-tool-row{
+    display:block;min-height:0;outline:none;border:none;background:transparent!important;box-shadow:none;overflow:visible
+  }
+  #browsePanel #browseShelf[data-view=tabs] .lb-site-tile{
+    display:grid;width:100%;height:auto;aspect-ratio:.72;margin:0 auto 7px;overflow:hidden;border-radius:16px;
+    box-shadow:0 2px 6px #0002;position:relative;isolation:isolate
+  }
+  #browsePanel #browseShelf[data-view=tabs] .lb-site-tile canvas{position:absolute;inset:0;background:var(--paper)}
+  #browsePanel #browseShelf[data-view=tabs] [aria-current] .lb-site-tile{outline:2px solid #007aff;outline-offset:2px}
+  #browsePanel .phone-caption{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;line-height:18px}
+  #browsePanel .phone-caption img{width:15px;height:15px;flex:none;border-radius:4px}
+  #browsePanel .phone-caption span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #browsePanel #browseShelf[data-view=tabs] .start-tile{
+    background:#20477c var(--start-wallpaper) center/cover;align-content:start;justify-items:start;
+    padding:9% 7%;color:white;gap:6px;pointer-events:none;container-type:inline-size
+  }
+  #browsePanel #browseShelf[data-view=tabs] .start-tile.plain{background:var(--surface);color:var(--text)}
+  #browsePanel #browseShelf[data-view=tabs].private-tabs .start-tile{background:linear-gradient(#3b3b40,#151518)}
+  #browsePanel #browseShelf .start-tile:before{display:none}
+  #browsePanel #browseShelf .start-tile strong{font:700 6cqi var(--phone-font)}
+  #browsePanel .start-tile .lb-home-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4cqi;width:100%;justify-items:center}
+  #browsePanel .start-tile .lb-home-links b{width:18cqi;height:18cqi;font-size:11cqi;border-radius:23%}
+  #browsePanel .start-tile .lb-home-links svg,#browsePanel .start-tile .lb-home-links i{transform:scale(.53)}
+  #browsePanel .phone-tab-footer{position:absolute;bottom:var(--bottom);inset-inline:18px;display:flex;justify-content:space-between;gap:5px;align-items:center}
+  #browsePanel .phone-segments{display:flex;border-radius:50px;min-width:0;gap:2px;background:#8881;padding:3px;backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost)}
+  #browsePanel #phoneTabOptions{position:absolute;top:var(--top);left:max(16px,env(safe-area-inset-left));z-index:3}
+  #browsePanel .phone-tab-options{
+    position:absolute;top:calc(var(--top) + 48px);left:14px;width:min(310px,92vw);max-height:calc(100% - var(--top) - var(--bottom) - 108px);
+    z-index:2;background:var(--glass);box-shadow:var(--shine);border-radius:28px;padding:14px;overflow:auto;
+    -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
+  }
+  #browsePanel .phone-tab-options .lb-tool-grid{display:flex;flex-direction:column;gap:2px;margin:5px 0}
+  #browsePanel .phone-empty{text-align:center;margin:auto 0;font-size:17px}
+  @layer mobile{
+    #browsePanel #browseShelf[data-view=tabs] .lb-tab-cards button.lb-tool-name{
+      display:block!important;width:100%!important;height:auto!important;min-height:0!important;text-align:center!important;padding:0!important;overflow:visible!important;
+      background:none!important;color:var(--text)!important;font:500 13px var(--phone-font)!important
+    }
+    #browsePanel #browseShelf[data-view=tabs] button.lb-tool-x{
+      position:absolute!important;top:6px!important;right:6px!important;min-height:0!important;width:25px!important;height:25px!important;padding:0!important;
+      border-radius:50%!important;background:var(--glass)!important;color:var(--text)!important;
+      backdrop-filter:var(--frost)!important;-webkit-backdrop-filter:var(--frost)!important
+    }
+    #browsePanel #browseShelf[data-view=tabs] button.lb-tool-x:after{content:'';position:absolute;inset:-10px}
+    #browsePanel #browseShelf[data-view=tabs] button.lb-tool-x svg{width:17px;height:17px;stroke-width:2.2}
+    #browsePanel #browseShelf[data-view=tabs] :is(#phoneTabOptions,#phoneAddTab,#phoneDone){
+      background:var(--glass)!important;box-shadow:var(--shine)!important;border-radius:30px!important;
+      padding:0!important;width:44px!important;height:44px!important;min-height:0!important;backdrop-filter:var(--frost)!important;-webkit-backdrop-filter:var(--frost)!important
+    }
+    #browsePanel #browseShelf[data-view=tabs] #phoneDone{background:#007aff!important;color:white!important}
+    #browsePanel #browseShelf[data-view=tabs] .phone-segments button{
+      width:auto!important;height:40px!important;min-height:0!important;padding:0 12px!important;white-space:nowrap!important;
+      font:500 14px var(--phone-font)!important
+    }
+    #browsePanel #browseShelf[data-view=tabs] .phone-segments button[aria-pressed=true]{background:var(--glass)!important;box-shadow:var(--shine)!important;border-radius:30px!important}
+    #browsePanel #browseShelf[data-view=tabs] .phone-segments button[aria-pressed=false]{opacity:.65;background:transparent!important}
+    #browsePanel #browseShelf[data-view=tabs] .phone-tab-options button{background:none!important;justify-content:start;font:400 16px var(--phone-font)!important}
+  }
+  @media(max-width:360px){
+    #browsePanel .phone-tab-footer{inset-inline:10px}
+    @layer mobile{
+      #browsePanel #browseShelf[data-view=tabs] .phone-segments button{padding-inline:8px!important;font-size:13px!important}
+    }
+  }
+  #browsePanel #browseShelf .phone-options label.lb-run-option{font:400 16px var(--phone-font);padding:10px 0;border-radius:0}
+  html body #browsePanel:focus{outline:none}
+  #browsePanel .start-tile .lb-home-links b{overflow:hidden;display:flex;align-items:center;justify-content:center}
+  #browsePanel .start-tile .lb-home-links b>*{flex:none}
+  #browsePanel .lb-address-row:has(#browseNext:enabled) #browseAddress::placeholder{font-size:13px}
+  #browsePanel #browseShelf .phone-options label{line-height:1.45}
+  #browsePanel #browseShelf[data-view=settings] .lb-tool-grid{background:var(--surface);border-radius:21px;overflow:hidden}
+  #browsePanel #browseShelf[data-view=settings] .lb-tool-grid button+button{position:relative}
+  #browsePanel #browseShelf[data-view=settings] .lb-tool-grid button+button:before{content:"";border-top:.5px solid var(--edge);position:absolute;inset:0 0 auto 14px}
+  #browsePanel #browseShelf[data-view=settings] .lb-tool-grid button:active{opacity:.6}
+  #browsePanel .lb-address-row #phoneMic svg{stroke-width:1.7}
+  @layer mobile{
+    #browsePanel #browseShelf[data-view=tabs] button.lb-tool-x{box-shadow:0 1px 5px #0002!important}
+    #browsePanel #sourceActions.is-open button{font:400 16px var(--phone-font)!important;color:var(--text)!important;gap:14px}
+    #browsePanel #sourceActions.is-open #clearSource{color:#ff3b30!important}
+  }
+  @media(prefers-reduced-motion:no-preference){
+    #browseShelf[open][data-view=quick],#browsePanel #sourceActions.is-open{animation:phone-pop .18s cubic-bezier(.2,.8,.3,1)}
+    #browsePanel #sourceActions.is-open{transform-origin:bottom left}
+    #browseShelf[open][data-view=tabs] .lb-tab-cards{animation:phone-grid .22s ease-out}
+    @keyframes phone-pop{from{opacity:0;transform:scale(.86)}}
+    @keyframes phone-grid{from{opacity:0;transform:scale(1.08)}}
+  }
+}

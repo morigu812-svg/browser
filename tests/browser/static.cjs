@@ -61,9 +61,11 @@ async function run(browser,connected){
     return r.abort();
   });
   await page.goto(entry);
-  await page.waitForSelector('#browseHomeQuery');
+  await page.waitForSelector('#browseAddress');
   if(await page.isVisible('#desktopOptions'))await page.click('#desktopOptions');
+  else await page.click('#phoneEdit');
   await page.uncheck('#runOnFetch');
+  if(await page.isVisible('#browseDone'))await page.click('#browseDone');
   const visit=async value=>{
     await page.fill('#browseAddress',value);
     await page.press('#browseAddress','Enter');
@@ -89,7 +91,7 @@ async function run(browser,connected){
     await page.click('#browseDirect');
     await page.waitForURL('https://example.org/other');
     await page.goto(entry);
-    await page.waitForSelector('#browseHomeQuery');
+    await page.waitForSelector('#browseAddress');
     await page.waitForFunction(()=>!document.querySelector('iframe'));
     await visit('テスト');
     await page.waitForURL('https://search.yahoo.co.jp/search?*');

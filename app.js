@@ -1,4 +1,5 @@
 // Standalone browser based on My-Links 49776f9.
+import {installMobile} from './mobile.js';
 import {installDesktop} from './desktop.js';
 import {requestPublic, staticOnly} from './client.js';
 
@@ -229,9 +230,12 @@ theme.addEventListener('change',applyTheme);
     }
   });
   const widePlaceholder=addressField.placeholder,webLabel=addressField.getAttribute('aria-label');
+  function compactPrompt(){
+    return innerWidth<=360||!$('browseNext').disabled?'検索・URL':'検索またはURLを入力';
+  }
   function fitBrowser(){
     if(!browsePanel.open)return;
-    addressField.placeholder=reader.querySelector('.lb-youtube')?'YouTubeで検索またはURLを入力':compact.matches?'検索・URL':widePlaceholder;
+    addressField.placeholder=reader.querySelector('.lb-youtube')?'YouTubeで検索またはURLを入力':compact.matches?compactPrompt():widePlaceholder;
     const viewport=window.visualViewport;
     if(compact.matches&&viewport&&viewport.scale===1){
       browsePanel.style.setProperty('--lb-view-height',viewport.height+'px');
@@ -501,12 +505,14 @@ theme.addEventListener('change',applyTheme);
   }
   function hideSheet(){
     stopReading();
+    mobile.restore();
     if(shelf.open)shelf.close();
     sheet.replaceChildren();
   }
   function showSheet(title){
     menu(false);shrinkDock(false);
     stopReading();
+    mobile.restore();
     shelf.dataset.view=title==='タブ一覧'?'tabs':title==='ブラウザメニュー'?'menu':'other';
     sheetTitle.textContent=title;
     sheet.replaceChildren();sheet.scrollTop=0;
@@ -606,10 +612,11 @@ theme.addEventListener('change',applyTheme);
     group.placeholder='現在のタブのグループ名';group.value=currentTab.group||'';group.maxLength=32;
     group.setAttribute('aria-label',group.placeholder);
     group.onchange=()=>{currentTab.group=group.value.trim();drawTabs();updateTools();};
-    sheet.append(group,tool('グループで整理',()=>{
+    const sortGroup=tool('グループで整理',()=>{
       tabs.sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||(a.group||'').localeCompare(b.group||''));
       drawTabs();tabList();
-    }));
+    });
+    sheet.append(group,sortGroup);
     filterList();
     const cards=node('div',null,'lb-tab-cards');
     sheet.append(cards);
@@ -620,7 +627,7 @@ theme.addEventListener('change',applyTheme);
       const item=row(cards,caption,details,()=>switchTab(tab),()=>{
         closeTab(tab);tabList();
       });
-      if(!compact.matches)item.dataset.searchUrl=entry.url||'';
+      item.dataset.searchUrl=entry.url||'';
       const host=entry.url?new URL(entry.url).hostname:'';
       const tile=node('span',null,'lb-site-tile');tile.dataset.mark=tab.privateMode?'◒':host.replace(/^www[.]/,'').slice(0,1).toUpperCase();
       tile.setAttribute('aria-hidden','true');
@@ -635,6 +642,7 @@ theme.addEventListener('change',applyTheme);
         tile.classList.add('lb-preview');
       }
       item.querySelector('.lb-tool-name').prepend(tile);
+      if(compact.matches)mobile.card(item,tab,tile,caption);
       if(tab===currentTab)item.setAttribute('aria-current','page');
     }
     if(!compact.matches){
@@ -650,6 +658,7 @@ theme.addEventListener('change',applyTheme);
       }
       desktop.styleTabs(cards,recent,bar,group);
     }
+    if(compact.matches)return mobile.overview(cards,bar,group,sortGroup);
     sheet.append(node('p','履歴を残さないタブも、接続先や通信経路にはアクセスが記録される場合があります。閉じると復元できません。'));
   }
   function readable(){
@@ -754,7 +763,7 @@ theme.addEventListener('change',applyTheme);
       };
       row(sheet,item.title,item.url,open,()=>{list.splice(list.indexOf(item),1);library(list,title);});
     }
-    desktop.refresh();
+    desktop.refresh();mobile.refresh();
     if(!list.length)sheet.append(node('p','項目はありません。'));
     sheet.append(node('p','このページを再読み込みすると消去されます。'));
   }
@@ -884,7 +893,7 @@ theme.addEventListener('change',applyTheme);
       }
       updateTools();hideSheet();browseStatus.textContent='履歴と一時キャッシュを消去しました。';
     }));
-    desktop.styleMenu(grid);
+    if(compact.matches)mobile.settings(grid);else desktop.styleMenu(grid);
   }
   $('browseTools').onclick=pageToolsMenu;
   $('browseNew').onclick=()=>newTab();
@@ -973,7 +982,7 @@ theme.addEventListener('change',applyTheme);
     const open=!reader.hidden;
     const youtube=!!reader.querySelector('.lb-youtube');
     addressField.setAttribute('aria-label',youtube?'YouTubeで検索またはURLを入力':webLabel);
-    addressField.placeholder=youtube?'YouTubeで検索またはURLを入力':compact.matches?'検索・URL':widePlaceholder;
+    addressField.placeholder=youtube?'YouTubeで検索またはURLを入力':compact.matches?compactPrompt():widePlaceholder;
     const source=browseMode.value==='source';
     $('sourceGuide').hidden=!source||open||!loadingView.hidden;
     $('browseHome').hidden=!source||(!open&&loadingView.hidden&&$('browseFailure').hidden);
@@ -1001,7 +1010,7 @@ theme.addEventListener('change',applyTheme);
     if(currentEntry()?.record)currentEntry().record.title=currentTab.title;
     drawTabs();
     label.title=currentTab.title;
-    desktop.refresh();
+    desktop.refresh();mobile.refresh();
   }
   // Tabs belong to this page only. Keep its sandbox and
   // navigation stack in memory so reopening does not repeat a request.
@@ -1047,7 +1056,8 @@ theme.addEventListener('change',applyTheme);
         if(activeVisit?.scroll!=null)restoreVisit(activeVisit);
       }
     }
-    if(compact.matches||!reader.hidden)$('browseClose').focus({preventScroll:true});
+    if(compact.matches)browsePanel.focus({preventScroll:true});
+    else if(!reader.hidden)$('browseClose').focus({preventScroll:true});
     else addressField.focus();
   });
   $('browseHomeSearch').onsubmit=event=>{
@@ -2865,5 +2875,11 @@ const desktop=installDesktop({
   canBookmark:url=>url&&!accountPage(new URL(url)),
   closeBrowser,closeTab,newTab,drawTabs,updateTools,library,showSheet,hideSheet,
   navigate:url=>navigateWeb(url,browseStatus)
+});
+const mobile=installMobile({
+  compact,node,tool,tabs,bookmarks,readingList,visits,library,readText,showSheet,hideSheet,
+  current:()=>currentTab,entry:currentEntry,engine:()=>engineChoice,
+  canBookmark:url=>url&&!accountPage(new URL(url)),
+  navigate:url=>navigateWeb(url,browseStatus),newTab,switchTab,tabList,pageToolsMenu,closeBrowser
 });
 $('sideBrowsing').click();
