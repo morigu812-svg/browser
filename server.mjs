@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {ReadError,readDocument,publicURL} from './public-read.mjs';
 
 const files=new Set([
-  'index.html','app.js','icon.svg','browser.css','desktop.css','desktop.js','client.js','browser-page.js','preview-indexeddb.js',
+  'index.html','app.js','icon.svg','tab.svg','browser.css','desktop.css','desktop.js','client.js','browser-page.js','preview-indexeddb.js',
   'source-documents.js','source-css.js','html-source.js','browser-youtube.js','browser-youtube-tools.js',
   'browser-mp4-client.js','assets/formats/LICENSE.txt',
   ...['languages','markdown','worker','syntax0','syntax1','syntax2','syntax3','syntax4'].map(s=>'assets/formats/'+s+'.js')

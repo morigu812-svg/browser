@@ -5,13 +5,13 @@
 @media(min-width:701px){
   html body #browsePanel{
     --pc-font:"Segoe UI","Yu Gothic UI",Meiryo,Arial,sans-serif;
-    --pc-muted:#474747;--pc-hover:#20212414;--pc-active:#20212427;--pc-tile:#e9eef6;
+    --pc-muted:#474747;--pc-hover:#20212414;--pc-active:#20212427;--pc-tile:#e1e3e1;
     --pc-plus:#d3e3fd;--pc-shadow:0 1px 3px #0002,0 4px 14px #0002;--pc-home:#fff;
     --pc-search:white;--pc-ink:#202124;--pc-outline:#0b57d0;
     font-family:var(--pc-font);
   }
   html body.night-mode #browsePanel,html body #browsePanel.lb-private.lb-private{
-    --pc-muted:#c4c7c5;--pc-hover:#ffffff18;--pc-active:#ffffff30;--pc-tile:#444746;
+    --tab-filter:invert(1);--pc-muted:#c4c7c5;--pc-hover:#ffffff18;--pc-active:#ffffff30;--pc-tile:#444746;
     --pc-plus:#004a77;--pc-home:#202124;--pc-search:#303134;--pc-ink:#e8eaed;
     --tabs:#202124;--paper:#303134;--surface:#202124;--edge:#525355;
     --text:#e8eaed;--blue:#a8c7fa;--pc-outline:#a8c7fa;color-scheme:dark;
@@ -22,12 +22,12 @@
   #browsePanel .lb-browser-brand,#browsePanel #browseClose span,#browsePanel #browseExpand svg,
   #browsePanel .lb-omnibox>svg,#browsePanel #browseSubmit span,#browsePanel #browseSubmit svg,
   #browsePanel #sourceGuide .lb-home-name{display:none}
-  #browsePanel .lb-tabs{height:41px;min-height:41px;padding:5px 0 0 6px;gap:0}
+  #browsePanel .lb-tabs{height:40px;min-height:40px;padding:5px 0 0 5px;gap:0}
   #browsePanel .lb-window-actions{gap:0;align-self:flex-start;margin-top:-5px;padding:0}
-  #browsePanel #browseStrip{padding:0 9px;gap:0;flex:0 1 auto;scroll-snap-type:x proximity}
+  #browsePanel #browseStrip{padding:0 8px;gap:0;flex:0 1 auto;scroll-snap-type:x proximity}
   #browsePanel #browseStrip :is(.lb-current-tab,.lb-other-tab){
-    flex:0 1 240px;width:240px;max-width:240px;min-width:60px;position:relative;box-sizing:border-box;
-    display:flex;align-items:center;gap:9px;justify-content:flex-start;padding:0 9px 0 12px;
+    flex:0 1 232px;width:232px;max-width:232px;min-width:60px;position:relative;box-sizing:border-box;
+    display:flex;align-items:center;gap:9px;justify-content:flex-start;padding:0 7px 0 9px;
     font:400 12px/1.3 var(--pc-font);scroll-snap-align:start;container-type:inline-size;
   }
   #browsePanel #browseStrip .lb-current-tab{z-index:1;border-radius:11px 11px 0 0!important}
@@ -41,7 +41,7 @@
   #browsePanel .lb-other-tab .inactive-close{display:grid;place-items:center;height:20px;width:20px;border-radius:50%;flex:none}
   #browsePanel .inactive-close:hover{background:var(--pc-active)}
   #browsePanel .inactive-close svg{width:16px;height:16px;stroke-width:2.1}
-  #browsePanel .new-tab{background:url("./icon.svg") center / 16px no-repeat;border-radius:50%}
+  #browsePanel .new-tab{background:url("./tab.svg") center / 16px no-repeat;border-radius:50%}
   #browsePanel .new-tab svg{display:none}
   #browsePanel #browseStrip .drop-left{border-left:3px solid var(--blue)!important}
   #browsePanel #browseStrip .drop-right{border-right:3px solid var(--blue)!important}
@@ -51,34 +51,48 @@
     #browsePanel .lb-other-tab:hover .inactive-icon{display:none}
   }
   #browsePanel #browseTabs:before{transform-origin:center;position:absolute;
-    content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg);
+    content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg);
   }
   #browsePanel #browseNew:before,#browsePanel #browseTabClose:before{position:absolute}
   #browsePanel #browseNew:before,#browsePanel #browseTabClose:before,#browsePanel #browseClose:before{
     content:"";width:14px;height:14px;background:linear-gradient(currentColor,currentColor) center/100% 1.6px no-repeat,
       linear-gradient(currentColor,currentColor) center/1.6px 100% no-repeat;
   }
-  #browsePanel #browseTabClose:before,#browsePanel #browseClose:before{width:11px;height:11px;transform:rotate(45deg)}
+  #browsePanel #browseTabClose:before,#browsePanel #browseClose:before{width:10px;height:10px;transform:rotate(45deg)}
   #browsePanel #browseClose:before{width:14px;height:14px;background-size:100% 1px,1px 100%}
   #browsePanel #minimizeWindow svg{width:12px;height:12px;stroke-width:2}
   #browsePanel #browseExpand:before{content:"";height:8px;width:8px;border:1px solid;border-radius:1px}
   #browsePanel #browseExpand.restored:before{transform:translate(-1px,1px);box-shadow:2px -2px var(--tabs),3px -3px currentColor}
   #browsePanel .lb-address-row{
-    height:46px;padding:5px 5px 5px 6px;gap:1px;display:flex;align-items:center;position:relative;
+    height:44px;padding:4px 5px 4px 5px;gap:2px;display:flex;align-items:center;position:relative;
   }
   #browsePanel #browseTools{position:static}
   #browsePanel #browseTools:before{box-shadow:0 -6px,0 6px}
   #browsePanel .lb-address-row button svg{width:19px;height:19px;stroke-width:2}
-  #browsePanel #desktopProfile svg{width:24px;height:24px}
+  #browsePanel #desktopProfile svg{width:20px;height:20px}
   #browsePanel #desktopProfile.private:before{content:"◒";font-size:20px}
   #browsePanel #desktopProfile.private svg{display:none}
   #browsePanel #browseOriginal{flex:none}
   #browsePanel #browseMore svg{display:none}
   #browsePanel #browseMore:before{content:"‹ ›";letter-spacing:-1px;font:600 19px/1 monospace}
-  html body #browsePanel .lb-omnibox{height:34px;margin:0 5px;padding:0 5px;gap:5px;position:relative}
+  html body #browsePanel .lb-omnibox{height:34px;margin:0 6px;padding:0 5px;gap:6px;position:relative}
   html body #browsePanel #browseAddress{font:400 14px/1.4 var(--pc-font)}
-  #browsePanel .lb-omnibox:focus-within{box-shadow:inset 0 0 0 2px var(--pc-outline)!important}
-  #browsePanel .lb-omnibox:hover:not(:focus-within){background:color-mix(in srgb,var(--surface),var(--text) 4%)!important}
+  html body #browsePanel .lb-omnibox:focus-within{background:var(--paper)!important;box-shadow:0 0 0 2px var(--pc-outline)!important}
+  html body #browsePanel #browseAddress:focus::placeholder{opacity:0!important}
+  #browsePanel .lb-omnibox:focus-within #browseAddress{caret-color:var(--blue)}
+  #browsePanel .lb-omnibox #browseAddress::selection{background:var(--pc-plus)}
+  #browsePanel #desktopOptions{margin-right:10px;position:relative}
+  #browsePanel #desktopOptions:after{position:absolute;right:-6px;height:16px;width:1px;content:"";background:var(--edge)}
+  #browsePanel .lb-address-row #browseTools:before{height:3px;width:3px;box-shadow:0 -5px,0 5px}
+  #browsePanel .lb-tabs .new-tab,#browsePanel .lb-tab-cards .new-tab{filter:var(--tab-filter,none)}
+  #browsePanel:has(#browseLoading:not([hidden])) #browseIcon:before{
+    content:"";width:12px;height:12px;border:2px solid var(--pc-plus);border-top-color:var(--blue);
+    border-right-color:var(--blue);border-radius:50%;animation:tab-loading .82s linear infinite;
+  }
+  #browsePanel:has(#browseLoading:not([hidden])) #browseIcon{background:none}
+  #browsePanel:has(#browseLoading:not([hidden])) #browseIcon>*{display:none}
+  @keyframes tab-loading{to{transform:rotate(360deg)}}
+  html body #browsePanel .lb-omnibox:hover:not(:focus-within){background:color-mix(in srgb,var(--surface),var(--text) 4%)!important}
   #browsePanel .lb-omnibox #desktopStar svg{width:18px;height:18px;background:none;padding:0;stroke-width:1.9}
   #browsePanel #desktopStar[aria-pressed=true] svg{fill:var(--blue);stroke:var(--blue)}
   #browsePanel #browseSubmit:before{
@@ -92,7 +106,7 @@
     linear-gradient(currentColor,currentColor) center 9.4px/12px 1.2px no-repeat}
   #browsePanel .lb-omnibox:has(+ #addressChoices:not([hidden])){z-index:11}
   #browsePanel #addressChoices{
-    position:absolute;top:40px;left:116px;right:114px;z-index:10;background:var(--paper);
+    position:absolute;top:39px;left:116px;z-index:10;background:var(--paper);
     box-shadow:var(--pc-shadow);border-radius:0 0 18px 18px;padding:4px 0 10px;
   }
   #browsePanel .lb-address-row:has(#browseHome:not([hidden])) #addressChoices{left:151px}
@@ -134,33 +148,30 @@
   #browsePanel .app-links a:nth-child(3n+2) b{background:#188038}
   #browsePanel .app-links a:nth-child(3n+3) b{background:#d93025}
   /* New tab page */
-  #browsePanel [data-background=mist],#browsePanel [data-theme=mist]{--pc-home:light-dark(#e3efff,#193249)}
-  #browsePanel [data-background=green],#browsePanel [data-theme=green]{--pc-home:light-dark(#e2f2ea,#16352c)}
-  #browsePanel [data-background=pink],#browsePanel [data-theme=pink]{--pc-home:light-dark(#fce8ed,#422832)}
   #browsePanel [data-background=mountain]{--pc-ink:white}
   html body #browsePanel #sourceGuide:has(#browseFailure[hidden]){
     padding:0 16px 12px;gap:0;position:relative;line-height:normal;
   }
   html body #browsePanel #sourceGuide:not([data-background=mountain]):has(#browseFailure[hidden]){background:var(--pc-home)!important}
-  #browsePanel #desktopNav{display:flex;align-items:center;align-self:flex-end;height:64px;gap:4px;flex:none}
-  #browsePanel #desktopNav a{font:13px Arial,sans-serif;color:var(--pc-ink)!important;text-decoration:none;margin-right:12px}
+  #browsePanel #desktopNav{display:flex;align-items:center;align-self:flex-end;height:64px;gap:0;flex:none}
+  #browsePanel #desktopNav a{font:13px Arial,sans-serif;color:var(--pc-ink)!important;text-decoration:none;margin-right:15px}
   #browsePanel #desktopNav a:hover{text-decoration:underline}
   #browsePanel #desktopAccount svg{width:32px;height:32px}
   #browsePanel #desktopApps svg{width:22px;height:22px}
-  #browsePanel #sourceGuide .lb-home-main{width:min(100%,746px);padding:0;margin:clamp(16px,calc(22vh - 85px),142px) 0 0}
-  #browsePanel #desktopBrand{display:flex;justify-content:center;height:90px;align-items:center;margin:0 0 32px}
-  #browsePanel #desktopBrand svg{height:auto;width:314px;max-width:70%}
+  #browsePanel #sourceGuide .lb-home-main{width:min(100%,746px);padding:0;margin:clamp(10px,calc(100dvh - 614px),66px) 0 0}
+  #browsePanel #desktopBrand{display:flex;justify-content:center;height:92px;align-items:center;margin:0 0 38px}
+  #browsePanel #desktopBrand svg{height:auto;width:278px;max-width:70%}
   #browsePanel #sourceGuide[data-background=mountain] #desktopBrand svg path,
   #browsePanel #sourceGuide[data-background=mountain] #desktopBrand svg circle,
   .night-mode #browsePanel #desktopBrand svg :is(path,circle),
   #browsePanel.lb-private #desktopBrand svg :is(path,circle){stroke:#fff}
   #browsePanel #browseHomeSearch{
-    width:min(100%,746px);height:48px;padding:0 12px 0 8px;box-sizing:border-box;gap:0;margin:0 auto 16px;
+    width:min(100%,746px);height:48px;padding:0 10px 0 8px;box-sizing:border-box;gap:0;margin:0 auto 16px;
     background:var(--pc-search)!important;box-shadow:0 1px 6px #20212447;outline:none;
   }
   #browsePanel #browseHomeSearch:is(:hover,:focus-within){box-shadow:0 1px 8px #20212459}
   #browsePanel #sourceGuide #browseHomeQuery{
-    background:transparent!important;color:var(--text)!important;font:16px Arial,var(--pc-font)!important;padding:0 5px;color-scheme:inherit;
+    background:transparent!important;color:var(--text)!important;font:16px Arial,var(--pc-font)!important;padding:0 1px;color-scheme:inherit;
   }
   #browsePanel #browseHomeQuery::placeholder{color:var(--pc-muted)!important;opacity:.88!important}
   #browsePanel #browseHomeSearch a{display:grid;place-items:center;width:40px;height:40px;flex:none}
@@ -181,10 +192,10 @@
   #browsePanel #desktopCustomize svg{width:16px;height:16px}
   #browsePanel :is(.lb-tabs,.lb-address-row,#desktopNav) button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
   #browsePanel .lb-window-actions button{height:36px;width:46px;display:grid;place-items:center}
-  #browsePanel #browseStrip button.lb-other-tab{display:flex;flex:0 1 240px;width:240px;max-width:240px;min-width:60px;height:31px;margin:0;align-self:center;overflow:hidden}
+  #browsePanel #browseStrip button.lb-other-tab{display:flex;flex:0 1 232px;width:232px;max-width:232px;min-width:60px;height:31px;margin:0;align-self:center;overflow:hidden}
   #browsePanel #browseStrip #browseTabClose,#browsePanel .lb-tabs #browseNew,#browsePanel .lb-tabs #browseTabs{display:grid;place-items:center;padding:0;gap:0}
-  #browsePanel .lb-tabs #browseTabs{position:relative;width:29px;height:29px;margin:0 0 5px}
-  #browsePanel .lb-tabs #browseNew{position:relative;width:28px;height:28px;margin-bottom:3px}
+  #browsePanel .lb-tabs #browseTabs{position:relative;width:28px;height:28px;margin:0 0 5px}
+  #browsePanel .lb-tabs #browseNew{position:relative;width:28px;height:28px;margin:0 0 3px -2px}
   #browsePanel #browseStrip #browseTabClose{position:relative;width:20px;height:20px}
   #browsePanel .lb-address-row button:not(#browseSubmit){width:34px;padding:0;height:34px;display:grid;place-items:center}
   #browsePanel .lb-address-row button#browseCompact,#browsePanel .lb-address-row #browseMore:disabled{display:none}
@@ -197,10 +208,8 @@
   #browsePanel #browseHomeSearch button{width:40px;height:40px;padding:0}
   #browsePanel #browseHomeSearch button[type=submit]{order:-1}
   #browsePanel .lb-home-links button{width:112px;height:112px;gap:14px;padding:16px 4px 0;justify-content:flex-start;text-shadow:none}
-  #browsePanel #desktopCustomize{height:32px;padding:0 14px}
+  #browsePanel #desktopCustomize{height:32px;padding:0 16px}
   #browsePanel #desktopCustomize:hover{filter:brightness(.96)}
-  #browsePanel .theme-choices button{height:62px}
-  #browsePanel .theme-choices [aria-pressed=true]{outline:2px solid var(--blue)}
   @layer desktop{
     #browsePanel :is(.lb-tabs,.lb-address-row,#desktopNav) button:hover:not(:disabled),#browsePanel #desktopOptions[aria-expanded=true]{background:var(--pc-hover)!important}
     #browsePanel :is(.lb-tabs,.lb-address-row,#desktopNav) button:active:not(:disabled){background:var(--pc-active)!important}
@@ -219,12 +228,10 @@
     #browsePanel #sourceActions #clearSource{color:light-dark(#a50e0e,#f28b82)!important}
     #browsePanel #desktopNav button{border-radius:50%!important;color:var(--pc-ink)!important}
     #browsePanel #browseHomeSearch button{background:none!important;color:var(--pc-muted)!important}
-    #browsePanel .lb-home-links button{border-radius:4px!important;color:var(--pc-ink)!important;font:400 13px/18px var(--pc-font)!important}
+    #browsePanel .lb-home-links button{border-radius:4px!important;color:var(--pc-ink)!important;font:400 13px/18px Arial,var(--pc-font)!important}
     #browsePanel .lb-home-links button:hover{background:var(--pc-hover)!important}
     #browsePanel #desktopCustomize{background:var(--pc-plus)!important;color:var(--text)!important;box-shadow:0 1px 3px #0003!important;font:500 12px var(--pc-font)!important;border-radius:22px!important}
     #browsePanel #desktopCustomize:hover{box-shadow:0 2px 5px #0004!important}
-    #browsePanel .theme-choices button{background:var(--pc-home)!important;border:1px solid var(--edge)!important}
-    #browsePanel .theme-choices [data-theme=mountain]{background:linear-gradient(#1e5284,#597a9a,#143553)!important;color:white!important}
     #browsePanel .shortcut-form button[type=submit]{background:var(--blue)!important;color:var(--paper)!important}
   }
 }
@@ -269,4 +276,171 @@
     #browsePanel #browseFindForm button{color:var(--pc-muted)!important}
     #browsePanel #browseShelf[data-view=menu] .lb-scale:has(span) button{background:transparent!important;border-radius:20px!important}
   }
+}
+@media(min-width:701px){
+  #browsePanel .lb-address-row:not(.has-url) .lb-omnibox[data-engine] #browseSubmit:before{
+    content:"Y!";mask:none;background:none;color:#df193c;font:700 16px/17px Georgia;letter-spacing:-1px;
+  }
+  #browsePanel .lb-address-row:not(.has-url) .lb-omnibox[data-engine=Google] #browseSubmit:before{content:"G";font:bold 17px Arial;color:#4285f4}
+  #browsePanel .lb-address-row:not(.has-url) .lb-omnibox[data-engine=Bing] #browseSubmit:before{content:"b";font:bold 18px Arial;color:#008273}
+  #browsePanel #browseShelf[data-view=tabs]{width:360px;max-height:calc(100dvh - 52px)}
+  #browsePanel #browseShelf[data-view=tabs] .lb-sheet-shell{max-height:min(620px,calc(100dvh - 52px))}
+  #browsePanel #browseShelf[data-view=tabs] .lb-sheet-title{display:none}
+  #browsePanel #browseShelf[data-view=tabs] #browseSheet{gap:0;padding:0 0 8px;display:block}
+  #browsePanel #browseShelf[data-view=tabs] .tab-filter{
+    position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;height:48px;
+    padding:0 16px;background:var(--paper);border-bottom:1px solid var(--edge);
+  }
+  #browsePanel #browseShelf[data-view=tabs] kbd{white-space:nowrap;font:12px var(--pc-font);color:var(--pc-muted)}
+  #browsePanel #browseShelf[data-view=tabs] #browseSheet .tab-filter input[type=search]{order:0;width:0;flex:1;min-width:0;outline:none;padding:0}
+  #browsePanel #browseShelf[data-view=tabs] :is(h3,summary,p){margin:0;padding:13px 16px;font:500 12px var(--pc-font);color:var(--pc-muted)}
+  #browsePanel #browseShelf[data-view=tabs] summary{cursor:pointer}
+  #browsePanel #browseShelf[data-view=tabs] summary:hover{background:var(--pc-hover)}
+  #browsePanel #browseShelf[data-view=tabs] .tab-organization{border-top:1px solid var(--edge);margin-top:8px}
+  #browsePanel #browseShelf[data-view=tabs] .tab-organization[open]{padding:0 14px}
+  #browsePanel #browseShelf[data-view=tabs] .lb-tool-row{border-radius:0;box-shadow:none}
+  #browsePanel #browseShelf[data-view=tabs] .lb-tool-row:focus-within{background:var(--pc-hover)}
+  #browsePanel #browseShelf[data-view=tabs] :is(.lb-site-tile,.recent-icon){
+    grid-row:1/3;width:16px;height:16px;font-size:12px;align-self:center;border-radius:3px;
+  }
+  #browsePanel #browseShelf[data-view=tabs] .recent-icon{font-size:20px}
+  #browsePanel #browseShelf[data-view=tabs] .lb-site-tile:has(img){background:none}
+  #browsePanel #browseShelf[data-view=tabs] .lb-site-tile img{border-radius:0}
+  #browsePanel #browseShelf[data-view=tabs] .lb-tool-name{
+    min-width:0;height:54px;grid-template-columns:16px minmax(0,1fr);gap:1px 16px;
+    display:grid;padding:8px 0 8px 16px;overflow:hidden;
+  }
+  #browsePanel #browseShelf[data-view=tabs] .lb-tool-name small{font-size:12px;text-align:left}
+  #browsePanel #browseShelf[data-view=tabs] .lb-tool-x{min-height:28px;width:28px;height:28px;padding:0;margin:0 12px}
+  @layer desktop{
+    #browsePanel #browseShelf[data-view=tabs] .tab-filter input[type=search]{background:transparent!important;border:0!important;font:14px var(--pc-font)!important}
+    #browsePanel #browseShelf[data-view=tabs] .lb-tool-name{font:13px var(--pc-font)!important;white-space:nowrap!important}
+    #browsePanel #browseShelf[data-view=tabs] .lb-tool-x{border-radius:50%!important;font:17px Arial!important}
+    #browsePanel #browseShelf[data-view=tabs] .lb-tool-x:hover{background:var(--pc-active)!important}
+  }
+}
+@media(min-width:701px){
+  html body #browsePanel{--side-panel:min(344px,39vw)}
+  html body #browsePanel[data-tint]:not([data-tint=default],[data-tint=mountain],.lb-private){
+    --tabs:light-dark(var(--tint),color-mix(in srgb,var(--accent),#161616 68%));
+    --paper:light-dark(color-mix(in srgb,var(--tint) 11%,white),color-mix(in srgb,var(--accent) 22%,#262729));
+    --surface:light-dark(color-mix(in srgb,var(--tint) 45%,white),color-mix(in srgb,var(--accent) 20%,#151515));
+    --pc-home:var(--paper);--pc-tile:var(--surface);--pc-plus:var(--tabs);
+    --blue:light-dark(var(--accent),var(--tint));--pc-outline:var(--blue)
+  }
+  #browsePanel .lb-home-links.hide-tiles{display:none}
+  #browsePanel:has(#appearance:not([hidden])) #sourceGuide:has(#browseFailure[hidden]){width:calc(100% - var(--side-panel));margin:0}
+  #browsePanel:has(#appearance:not([hidden])) #desktopCustomize{display:none}
+  #browsePanel #appearance{
+    position:absolute;inset:84px 0 0 auto;width:var(--side-panel);overflow:auto;overscroll-behavior:contain;
+    padding:0 12px 12px;box-sizing:border-box;background:var(--surface);border-left:1px solid var(--edge);
+    scrollbar-width:thin;font:14px var(--pc-font);z-index:5;
+  }
+  #appearance header,#appearance label{display:flex;align-items:center;justify-content:space-between}
+  #appearance header{height:48px;position:sticky;top:0;z-index:1;background:var(--surface);font-weight:500}
+  #appearance section{background:var(--paper);padding:16px;border-radius:16px;margin-bottom:12px}
+  #appearance h3{font-size:14px;font-weight:500;margin:0 0 12px}
+  #browsePanel #appearanceClose{width:30px;height:30px;padding:0}
+  #appearance .color-sample{border:1px solid var(--edge);border-radius:12px;height:68px;overflow:hidden;margin:0 0 12px}
+  #appearance .color-sample div{display:flex;align-items:flex-end;background:var(--tabs);height:32px;gap:8px;padding:0 6px}
+  #appearance .color-sample i{display:block;background:var(--paper);width:20px;height:20px;border-radius:6px;margin-bottom:4px}
+  #appearance .color-sample i:nth-child(2){width:46%;height:26px;margin:0;border-radius:9px 9px 0 0}
+  #appearance .color-sample i:last-child{background:var(--pc-muted);width:10px;height:10px;margin-bottom:9px;clip-path:polygon(0 42%,42% 42%,42% 0,58% 0,58% 42%,100% 42%,100% 58%,58% 58%,58% 100%,42% 100%,42% 58%,0 58%)}
+  #appearance .color-sample b{display:block;background:var(--surface);height:20px;border-radius:20px;margin:8px 10px 0 26%}
+  #browsePanel #appearance .theme-choices{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0}
+  #browsePanel #appearance .theme-choices button{height:auto;aspect-ratio:1;padding:0;position:relative}
+  #appearance .theme-choices i{width:77%;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 90deg,color-mix(in srgb,var(--light) 42%,white) 25%,var(--deep) 25% 50%,var(--light) 50%)}
+  #appearance .theme-choices [aria-pressed=true]:after{
+    content:"✓";background:var(--blue);color:var(--paper);position:absolute;top:4px;right:4px;
+    width:17px;height:17px;line-height:17px;border-radius:50%;text-align:center;
+  }
+  #appearance .modes{display:grid;grid-template-columns:1fr 1fr 1.4fr;margin:14px 0;border:1px solid var(--edge);border-radius:20px}
+  #browsePanel #appearance button[data-theme=mountain]{width:100%}
+  #appearance label{margin-bottom:12px}
+  #appearance input{appearance:none;width:34px;height:20px;border-radius:12px;background:var(--edge);cursor:pointer;padding:3px;box-sizing:border-box}
+  #appearance input:before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:var(--paper)}
+  #appearance input:checked{background:var(--blue)}
+  #appearance input:checked:before{transform:translateX(14px)}
+  @layer desktop{
+    #browsePanel #appearance .theme-choices button{background:var(--surface)!important;border-radius:12px!important}
+    #browsePanel #appearance .theme-choices button:hover{background:var(--pc-active)!important}
+    #browsePanel #appearance button[data-theme=mountain]{background:var(--pc-plus)!important}
+    #browsePanel #appearance .modes button[aria-pressed=true]{color:var(--paper)!important;background:var(--blue)!important}
+  }
+}
+@media(max-width:700px){
+  #browsePanel .tile-holder{display:contents}
+}
+@media(min-width:701px){
+  #browsePanel .tile-holder{position:relative;border-radius:4px}
+  #browsePanel .tile-holder:hover{background:var(--pc-hover)}
+  #browsePanel .tile-holder.removed,#browsePanel .tile-holder.replaced [data-site]{display:none}
+  #browsePanel .tile-holder .edit-tile{
+    width:26px;height:26px;position:absolute;right:2px;top:2px;display:grid;place-items:center;
+    padding:0;opacity:0;transition:opacity .12s;
+  }
+  #browsePanel .edit-tile svg{width:16px;height:16px}
+  #browsePanel .tile-holder:is(:hover,:focus-within) .edit-tile{opacity:1;transition-delay:.18s}
+  #browsePanel #browseShelf[data-view=tabs] .tab-caption{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #browsePanel #browseShelf[data-view=tabs] .lb-tool-name small{text-overflow:ellipsis;grid-column:2}
+  #browsePanel #browseShelf[data-view=tabs] .tab-filter svg{order:-3}
+  #browsePanel #browseShelf[data-view=tabs] #browseSheet:has(.tab-organization:not([open]))>p:last-child{display:none}
+  #browsePanel #browseShelf[data-view=menu]{width:324px;top:78px}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid>button:nth-child(2){margin:0}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid>button:nth-child(2):after{display:none}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid>button:is(#desktopPrivate,.end-group){margin-bottom:10px;position:relative}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid>button:is(#desktopPrivate,.end-group):after{
+    content:"";position:absolute;left:-8px;right:-8px;bottom:-5px;border-bottom:1px solid var(--edge)
+  }
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid .lb-scale{gap:2px;padding:2px 10px}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid .lb-scale span{padding-left:34px}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid .lb-scale button{width:auto;min-height:30px;padding:0 8px}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid .lb-scale button:last-child{border-left:1px solid var(--edge)}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid>button{gap:12px;min-height:30px;height:30px;padding:0 12px}
+  #browsePanel .lb-omnibox.suggesting{border-radius:18px 18px 0 0!important;box-shadow:0 -2px 10px #0002!important}
+  #browsePanel .lb-omnibox.suggesting:after{content:"";position:absolute;inset:auto 12px 0;border-top:1px solid var(--edge)}
+  #browsePanel #addressChoices{padding-top:6px}
+  #browsePanel #desktopNav #desktopAccount{margin-left:6px}
+  #browsePanel #desktopNav #desktopApps{margin:0 2px}
+  #browsePanel #browseShelf:has(.shortcut-form){width:448px;border-radius:18px!important}
+  #browsePanel #browseShelf:has(.shortcut-form) .lb-sheet-title{padding:20px 24px 4px;font-size:16px;border:0}
+  #browsePanel #browseShelf:has(.shortcut-form) #browseDone{display:none}
+  #browsePanel #browseShelf:has(.shortcut-form) #browseSheet{padding:16px 24px 24px}
+  #browsePanel #browseShelf .shortcut-form input{margin-top:6px}
+  @layer desktop{
+    #browsePanel .tile-holder button:not(.edit-tile):hover{background:none!important}
+    #browsePanel .tile-holder .edit-tile{border-radius:50%!important}
+    #browsePanel .tile-holder .edit-tile:hover{background:var(--pc-active)!important}
+    #browsePanel #browseShelf .shortcut-form input{font:14px var(--pc-font)!important;border-radius:6px!important}
+    #browsePanel #browseShelf .shortcut-form button{border-radius:20px!important}
+  }
+}
+@media(min-width:701px){
+  #browsePanel #savedBar{
+    width:calc(100% + 32px);display:flex;align-items:center;padding:0 8px 3px;gap:6px;height:34px;
+    box-sizing:border-box;background:var(--paper);border-bottom:1px solid var(--edge);flex:none;
+  }
+  #savedBar>div{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+  #browsePanel #savedBar button{max-width:180px;overflow:hidden;justify-content:flex-start;height:28px;gap:7px}
+  #browsePanel #savedBar svg{width:16px;height:16px}
+  #browsePanel #savedBar #allBookmarks:before{content:"";height:16px;width:1px;background:var(--edge);margin-right:5px}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid>.lb-scale button:after{display:none}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid>.lb-scale button{margin:0}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid>.lb-scale{height:36px}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid>.lb-scale span{padding-left:0;display:flex;gap:14px;align-items:center}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid>.lb-scale span:before{content:"";display:block;width:15px;height:12px;border:1.5px solid;border-radius:2px}
+  @layer desktop{
+    #browsePanel #savedBar button{font:400 12px var(--pc-font)!important}
+    #browsePanel #browseShelf[data-view=menu] .lb-tool-grid .lb-scale button:hover{background:var(--pc-hover)!important}
+  }
+}
+@media(min-width:701px){
+  /* Keep notices clear of the window controls, even with long status text. */
+  #browsePanel .lb-browser-info{top:96px}
+  #browsePanel #browseHomeQuery::placeholder{text-overflow:ellipsis}
+  #browsePanel .lb-tabs #browseTabs{transition:none}
+}
+@media(min-width:701px) and (max-width:840px){
+  #browsePanel:has(#appearance:not([hidden])) #browseHomeQuery::placeholder{font-size:13px}
+  #browsePanel:has(#appearance:not([hidden])) #browseHomeSearch{padding-inline:5px}
 }

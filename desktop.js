@@ -52,6 +52,7 @@ export function installDesktop(api){
   }
   const bookmark=button('desktopStar','ブックマークに追加',star,()=>{
     const url=entry()?.url;
+    if(!url)return api.library(bookmarks,'ブックマーク');
     if(!api.canBookmark(url))return;
     const old=bookmarks.findIndex(b=>b.url===url);
     if(old<0)bookmarks.unshift({title:current().title,url});else bookmarks.splice(old,1);
@@ -110,17 +111,51 @@ export function installDesktop(api){
   home.append(voice,external('Google レンズで画像検索','https://lens.google.com/',lens));
   const add=button('addShortcut','ショートカットを追加','<b>'+plus+'</b><span>ショートカットを追加</span>',()=>editShortcut());
   links.append(add);
+  // Retain the original compact shortcuts (including their preconnect listeners).
+  const defaults=Array.from(links.querySelectorAll('[data-site]'));
+  function tile(link){
+    const holder=node('div',null,'tile-holder');
+    const dots=tool('',()=>editShortcut(link),'pc edit-tile');
+    label(dots,link.title+' のショートカットを編集');
+    dots.innerHTML=svg('<path stroke-width="3" d="M12 5h.01M12 12h.01M12 19h.01"/>');
+    link.before(holder);holder.append(link,dots);
+    link.oncontextmenu=e=>{if(!compact.matches){e.preventDefault();editShortcut(link);}};
+    return holder;
+  }
+  for(const el of defaults){
+    el.title=el.textContent.trim();
+    tile(el);
+  }
+  function countTiles(){
+    add.hidden=links.querySelectorAll('.tile-holder:not(.removed)').length>=10;
+  }
+  function removeTile(link){
+    const holder=link.parentElement;
+    if(holder.querySelector('[data-site]'))holder.classList.add('removed');
+    else holder.remove();
+    countTiles();
+  }
+  function restoreTiles(){
+    for(const el of defaults){
+      const holder=el.parentElement;
+      holder.querySelector('.custom-link')?.remove();
+      holder.classList.remove('replaced','removed');
+      holder.querySelector('.edit-tile').onclick=()=>editShortcut(el);
+      label(holder.querySelector('.edit-tile'),el.title+' のショートカットを編集');
+    }
+    countTiles();
+  }
   // Keep custom links in memory, consistent with bookmarks and browsing history.
   function editShortcut(existing){
     api.showSheet(existing?'ショートカットを編集':'ショートカットを追加');
     const form=node('form',null,'shortcut-form');
     const name=node('input'),url=node('input'),error=node('output');
     name.required=url.required=true;name.maxLength=48;url.maxLength=2048;
-    name.value=existing?.title||'';url.value=existing?.dataset.url||'';
+    name.value=existing?.title||'';url.value=existing?.dataset.url||existing?.dataset.site||'';
     const nameLabel=node('label','名前'),urlLabel=node('label','URL');
     nameLabel.append(name);urlLabel.append(url);
     form.append(nameLabel,urlLabel,error);
-    if(existing)form.append(tool('削除',()=>{existing.remove();add.hidden=false;api.hideSheet();}));
+    if(existing)form.append(tool('削除',()=>{removeTile(existing);api.hideSheet();}));
     const save=node('button','保存');save.type='submit';
     form.append(tool('キャンセル',api.hideSheet),save);sheet.append(form);name.focus();
     form.onsubmit=e=>{
@@ -131,39 +166,109 @@ export function installDesktop(api){
         target=new URL(/^[a-z]+:/i.test(raw)?raw:'https://'+raw);
         if(!name.value.trim()||!/^https?:$/.test(target.protocol)||target.username||target.password)throw Error();
       }catch{error.textContent='名前と有効なウェブサイトのURLを入力してください。';return;}
-      const link=existing||tool('',null,'pc custom-link');
+      const link=existing?.dataset.url?existing:tool('',null,'pc custom-link');
       link.dataset.url=target.href;link.title=name.value.trim();
       link.replaceChildren(node('b',Array.from(link.title)[0]),node('span',link.title));
       link.oncontextmenu=e=>{e.preventDefault();editShortcut(link);};
       link.onclick=e=>e.shiftKey?editShortcut(link):api.navigate(link.dataset.url);
-      if(!existing)add.before(link);
-      add.hidden=links.children.length>10;api.hideSheet();
+      if(!existing){add.before(link);tile(link);}
+      else{
+        const holder=existing.parentElement;
+        if(link!==existing){existing.after(link);holder.classList.add('replaced');}
+        const dots=holder.querySelector('.edit-tile');
+        dots.onclick=()=>editShortcut(link);label(dots,link.title+' のショートカットを編集');
+      }
+      countTiles();api.hideSheet();
     };
   }
   const customizeButton=button('desktopCustomize','ブラウザをカスタマイズ',path('m4 16 12-12 4 4-12 12H4zm10-10 4 4')+'ブラウザをカスタマイズ',customize);
   guide.append(customizeButton);
-  const themes=['default','mist','green','pink','mountain'];
+  customizeButton.setAttribute('aria-controls','appearance');customizeButton.setAttribute('aria-expanded','false');
+  const colors=[
+    ['default','標準','#d3e3fd','#0b57d0'],['mist','スカイブルー','#b6d5ff','#1b63b7'],
+    ['indigo','インディゴ','#bfc6ff','#404e93'],['lilac','ライラック','#e2ceff','#745294'],
+    ['sea','アクア','#adede8','#09685e'],['green','セージ','#b5dabd','#236448'],
+    ['lime','ライム','#d5e9ab','#556934'],['olive','オリーブ','#dce2bc','#636938'],
+    ['sand','サンド','#f4e0bb','#84562b'],['gold','ゴールド','#ffe393','#775800'],
+    ['peach','ピーチ','#ffcfae','#914619'],['coral','コーラル','#ffbfb6','#933829'],
+    ['pink','ローズ','#f7c1d5','#8f3860'],['plum','プラム','#eac1ee','#7a357b'],
+    ['lavender','ラベンダー','#d7c8ff','#59439b'],['slate','グレー','#ccd2d9','#42474e']
+  ];
+  const appearance=node('aside',null,'pc');appearance.id='appearance';appearance.hidden=true;
+  appearance.setAttribute('aria-label','ブラウザをカスタマイズ');
+  panel.append(appearance);
+  function save(key,value){try{localStorage.setItem('browser.desktop.'+key,value);}catch{}}
+  function pref(key){try{return localStorage.getItem('browser.desktop.'+key);}catch{return null;}}
+  const dark=matchMedia('(prefers-color-scheme: dark)');
+  let mode=pref('mode')||'device';
+  function colorMode(){
+    const night=compact.matches||mode==='device'?dark.matches:mode==='dark';
+    document.body.classList.toggle('night-mode',night);
+    for(const b of appearance.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(mode===b.dataset.mode));
+  }
+  dark.addEventListener('change',colorMode);
+  compact.addEventListener('change',colorMode);
+  colorMode();
   function setTheme(key){
-    guide.dataset.background=themes.includes(key)?key:'default';
+    const selected=colors.find(c=>c[0]===key)||colors[0];
+    const value=key==='mountain'?key:selected[0];
+    guide.dataset.background=value;panel.dataset.tint=value;
+    panel.style.setProperty('--tint',selected[2]);panel.style.setProperty('--accent',selected[3]);
+    for(const b of appearance.querySelectorAll('[data-theme]'))b.setAttribute('aria-pressed',String(value===b.dataset.theme));
+    save('theme',value);
   }
-  try{setTheme(localStorage.getItem('browser.desktop.theme'));}catch{setTheme('default');}
+  function hideAppearance(){
+    appearance.hidden=true;customizeButton.setAttribute('aria-expanded','false');
+  }
   function customize(){
-    api.showSheet('ブラウザをカスタマイズ');
-    const grid=node('div',null,'theme-choices');
-    ['標準','スカイブルー','セージ','ローズ','山と湖'].forEach((name,i)=>{
-      const b=tool(name,()=>{
-        setTheme(themes[i]);
-        try{localStorage.setItem('browser.desktop.theme',themes[i]);}catch{}
-        api.hideSheet();
-      });
-      b.dataset.theme=themes[i];b.setAttribute('aria-pressed',String(guide.dataset.background===themes[i]));grid.append(b);
-    });
-    sheet.append(node('h3','背景'),grid,tool('ショートカットを編集',()=>{
-      api.showSheet('ショートカットを編集');
-      for(const el of links.querySelectorAll('.custom-link'))sheet.append(tool(el.title,()=>editShortcut(el)));
-      if(!add.hidden)sheet.append(tool('ショートカットを追加',()=>editShortcut()));
-    }));
+    api.hideSheet();
+    if(!appearance.hidden){hideAppearance();return;}
+    appearance.hidden=false;customizeButton.setAttribute('aria-expanded','true');
+    appearance.querySelector('button').focus({preventScroll:true});
   }
+  const heading=node('header','ブラウザをカスタマイズ');
+  heading.append(button('appearanceClose','閉じる',cross,()=>{hideAppearance();customizeButton.focus();}));
+  const design=node('section');
+  const previewFrame=node('div',null,'color-sample');
+  previewFrame.innerHTML='<div><i></i><i></i><i></i></div><b></b>';
+  design.append(node('h3','デザイン'),previewFrame);
+  const mountain=tool('山と湖',()=>setTheme('mountain'));mountain.dataset.theme='mountain';
+  const modes=node('div',null,'modes');
+  for(const [key,name] of [['light','明'],['dark','暗'],['device','デバイス']]){
+    const btn=tool(name,()=>{mode=key;save('mode',key);colorMode();});
+    btn.dataset.mode=key;modes.append(btn);
+  }
+  const grid=node('div',null,'theme-choices');
+  for(const [key,name,light,accent] of colors){
+    const b=tool(name,()=>setTheme(key));b.dataset.theme=key;
+    b.setAttribute('aria-label',name);b.replaceChildren(node('i'));
+    b.style.setProperty('--light',light);b.style.setProperty('--deep',accent);
+    grid.append(b);
+  }
+  design.append(mountain,modes,grid);
+  const shortcuts=node('section'),toggle=node('label','ショートカットを表示');
+  const show=node('input');show.type='checkbox';show.role='switch';show.checked=pref('links')!=='off';
+  function showLinks(){links.classList.toggle('hide-tiles',!show.checked);}
+  show.onchange=()=>{save('links',show.checked?'on':'off');showLinks();};
+  showLinks();toggle.append(show);
+  shortcuts.append(node('h3','ショートカット'),toggle,tool('ショートカットを編集',()=>{
+    api.showSheet('ショートカットを編集');
+    for(const holder of links.querySelectorAll('.tile-holder:not(.removed)')){
+        const el=holder.querySelector('.custom-link')||holder.firstChild;
+        sheet.append(tool(el.title,()=>editShortcut(el)));
+      }
+    if(!add.hidden)sheet.append(tool('ショートカットを追加',()=>editShortcut()));
+  }));
+  shortcuts.append(tool('標準に戻す',restoreTiles));
+  appearance.append(heading,design,shortcuts);
+  setTheme(pref('theme'));colorMode();
+  panel.addEventListener('keydown',e=>{
+    if(!e.defaultPrevented&&e.key==='Escape'&&!appearance.hidden&&!shelf.open){
+      e.preventDefault();hideAppearance();customizeButton.focus();
+    }
+  });
+  compact.addEventListener('change',hideAppearance);
+  panel.addEventListener('close',hideAppearance);
   // Move the original inputs rather than maintaining a second set of settings.
   function movable(el,host,before=null){
     const marker=document.createComment(el.id||el.className);
@@ -180,10 +285,30 @@ export function installDesktop(api){
   box.addEventListener('click',e=>{
     if(e.target===box||e.target===$('browseHost'))address.focus();
   });
+  const savedBar=node('nav',null,'pc');savedBar.id='savedBar';
+  savedBar.setAttribute('aria-label','ブックマーク バー');
+  savedBar.hidden=true;guide.prepend(savedBar);
+  let barKey;
+  function updateBar(){
+    savedBar.hidden=!bookmarks.length||current().privateMode;
+    const key=JSON.stringify(bookmarks.slice(0,12).map(b=>[b.title,b.url]));
+    if(savedBar.hidden||key===barKey)return;
+    barKey=key;
+    const items=node('div');
+    for(const mark of bookmarks.slice(0,12)){
+      const b=tool(mark.title,()=>api.navigate(mark.url));
+      b.title=mark.title+' — '+mark.url;
+      b.prepend(fallbackIcon.cloneNode(true));
+      items.append(b);
+    }
+    const folder=button('allBookmarks','すべてのブックマーク',path('M3 5h7l2 2h9v12H3Z')+'すべてのブックマーク',()=>api.library(bookmarks,'ブックマーク'));
+    savedBar.replaceChildren(items,folder);
+  }
   const initialPrompt=query.placeholder;
   const promptText=()=>api.engine()+' で検索または URL を入力';
   function layout(){
     toggleOptions(false);
+    if(shelf.open)api.hideSheet();
     for(const move of moves)move();
     query.placeholder=compact.matches?initialPrompt:promptText();
     if(current()){strip.removeAttribute('data-stamp');api.updateTools();}
@@ -201,11 +326,14 @@ export function installDesktop(api){
   layout();
   function refresh(){
     if(compact.matches)return;
+    if(guide.hidden||!$('browseFailure').hidden)hideAppearance();
     const url=entry()?.url;
     const saved=!!url&&bookmarks.some(b=>b.url===url);
-    bookmark.hidden=!api.canBookmark(url);
+    bookmark.hidden=!!url&&!api.canBookmark(url);
+    box.dataset.engine=api.engine();
+    updateBar();
     bookmark.setAttribute('aria-pressed',String(saved));
-    label(bookmark,saved?'ブックマークを削除':'このタブをブックマークに追加 (Ctrl+D)');
+    label(bookmark,!url?'ブックマーク':saved?'ブックマークを削除':'このタブをブックマークに追加 (Ctrl+D)');
     if(!voice.disabled)query.placeholder=promptText();
     if(!$('browseReader').querySelector('.lb-youtube')){
       address.placeholder=promptText();address.setAttribute('aria-label',promptText());
@@ -215,7 +343,7 @@ export function installDesktop(api){
     $('browseIcon').classList.toggle('new-tab',blank);
     download.hidden=!downloads.length;
     submit.title=submit.getAttribute('aria-label');
-    $('browseTabs').title='タブを検索 ('+tabs.length+')';
+    $('browseTabs').title='タブを検索 (Ctrl+Shift+A)';
     profile.classList.toggle('private',current().privateMode);
   }
   // Reuse the isolated thumbnail captured when a tab was last visible.
@@ -314,11 +442,55 @@ export function installDesktop(api){
       e.preventDefault();strip.scrollLeft+=e.deltaY;
     }
   },{passive:false});
+  function tabDescription(url,time){
+    const host=url?new URL(url).hostname:'Browser';
+    const age=Math.floor((Date.now()-time)/60000);
+    return host+' ・ '+(age<1?'たった今':age<60?age+' 分前':Math.floor(age/60)+' 時間前');
+  }
+  function styleTabs(cards,recent,bar,group){
+    const field=sheet.querySelector('input[type=search]');
+    const heading=node('div',null,'tab-filter');
+    heading.innerHTML=search;heading.append(field,node('kbd','Ctrl+Shift+A'));
+    field.placeholder='タブを検索';field.setAttribute('aria-label','タブを検索');
+    const tools=node('details',null,'tab-organization');
+    tools.append(node('summary','タブを管理'),bar,group,group.nextElementSibling);
+    sheet.replaceChildren(heading,node('h3','開いているタブ'),cards);
+    if(recent.children.length){
+      const closed=node('details',null,'closed-section');closed.open=true;
+      closed.append(node('summary','最近閉じたタブ'),recent);
+      sheet.append(closed);
+    }
+    const empty=node('p','一致するタブがありません');empty.hidden=true;
+    sheet.append(empty,tools);
+    field.addEventListener('input',()=>{
+      if(field.value&&recent.parentElement)recent.parentElement.open=true;
+      empty.hidden=!!sheet.querySelector('.lb-tool-row:not([hidden])');
+    });
+    field.onkeydown=e=>{
+      if(e.isComposing)return;
+      const matches=Array.from(sheet.querySelectorAll('.lb-tool-row:not([hidden]) .lb-tool-name')).filter(b=>b.offsetHeight);
+      if(e.key==='Enter'){e.preventDefault();matches[0]?.click();}
+      if(e.key==='ArrowDown'){e.preventDefault();matches[0]?.focus();}
+    };
+    for(const row of [...cards.children,...recent.children]){
+      const close=row.querySelector('.lb-tool-x');
+      if(close)close.title='タブを閉じる';
+      const label=row.querySelector('.lb-tool-name');
+      const title=Array.from(label.childNodes).find(n=>n.nodeType===Node.TEXT_NODE);
+      if(title){label.title=title.data;title.replaceWith(node('span',title.data,'tab-caption'));}
+    }
+    field.focus({preventScroll:true});
+  }
+  function openWindow(){
+    api.hideSheet();
+    window.open(location.origin+location.pathname,'_blank','popup,noopener,noreferrer');
+  }
   function styleMenu(grid){
     if(compact.matches)return;
     const keys={'＋ 新規タブ':'Ctrl+T','履歴':'Ctrl+H','ダウンロード':'Ctrl+J','☆ ブックマークに追加':'Ctrl+D','ページ内検索':'Ctrl+F','原文を保存':'Ctrl+S'};
+    const items=new Map();
     for(const b of Array.from(grid.children)){
-      const name=b.title;
+      const name=b.title;items.set(name,b);
       b.setAttribute('aria-label',name);
       if(/^[☆★] /.test(name))b.lastChild.textContent=name.slice(2);
       if(keys[name])b.dataset.shortcut=keys[name];
@@ -326,7 +498,19 @@ export function installDesktop(api){
       if(name==='＋ 新規タブ'){b.lastChild.textContent='新しいタブ';label(b,'新しいタブ');grid.prepend(b);}
     }
     const privateTab=button('desktopPrivate','履歴を残さないタブ',path('M3 12h18M6 12l2-8 4 1 4-1 2 8M5 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0m8 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0m-2 0h2')+'履歴を残さないタブ',()=>api.newTab(true));
-    grid.firstChild.after(privateTab);
+    // Keep application-specific reader actions together below the common commands.
+    const start=items.get('＋ 新規タブ');
+    const nextWindow=button('desktopWindow','新しいウィンドウ',path('M3 4h18v16H3ZM3 9h18')+'新しいウィンドウ',openWindow);
+    nextWindow.dataset.shortcut='Ctrl+N';privateTab.dataset.shortcut='Ctrl+Shift+N';
+    start.after(nextWindow,privateTab);
+    privateTab.after(...['履歴','ダウンロード','ブックマーク','リーディングリスト','タブ一覧'].map(k=>items.get(k)));
+    items.get('タブ一覧').classList.add('end-group');
+    const zoom=sheet.querySelector('.lb-scale:has(span)');
+    if(zoom){
+      zoom.querySelector('span').textContent='ズーム';
+      if(!expand.hidden)zoom.append(button('menuExpand','全画面',expand.innerHTML,()=>{api.hideSheet();expand.click();}));
+      items.get('タブ一覧').after(zoom);
+    }
     grid.append(button('desktopMenuSettings','ブラウザのツール',options.innerHTML+'ブラウザのツール',()=>{api.hideSheet();toggleOptions(true);}));
   }
   // Suggestions are drawn solely from this session. No keystrokes are transmitted.
@@ -375,11 +559,16 @@ export function installDesktop(api){
   // Keep focus in the address field while submitting with the mouse.
   submit.addEventListener('mousedown',e=>{if(!compact.matches)e.preventDefault();});
   shelf.addEventListener('keydown',e=>{
+    if(!compact.matches&&shelf.dataset.view==='tabs'&&e.target.matches('.lb-tool-name')&&['ArrowUp','ArrowDown'].includes(e.key)){
+      const choices=Array.from(sheet.querySelectorAll('.lb-tool-row:not([hidden]) .lb-tool-name')).filter(b=>b.offsetHeight);
+      const index=choices.indexOf(e.target)+(e.key==='ArrowDown'?1:-1);
+      e.preventDefault();(choices[index]||sheet.querySelector('input[type=search]')).focus();return;
+    }
     if(compact.matches||shelf.dataset.view!=='menu'||!['ArrowDown','ArrowUp'].includes(e.key)||e.target.matches('input,select'))return;
     e.preventDefault();
     const rows=Array.from(sheet.querySelectorAll('button:not(:disabled),select'));
     const index=rows.indexOf(document.activeElement);
     rows[(index<0?(e.key==='ArrowDown'?0:rows.length-1):(index+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length)]?.focus();
   });
-  return {refresh,decorateTab,styleMenu};
+  return {refresh,decorateTab,styleMenu,tabDescription,styleTabs,openWindow};
 }

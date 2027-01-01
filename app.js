@@ -471,7 +471,7 @@ theme.addEventListener('change',applyTheme);
     }catch{}
   }
   function makeTab(privateMode=false,url=''){
-    const tab={history:[{url}],position:0,title:url?new URL(url).hostname:'ホーム',recent:new Map(),privateMode,zoom:100};
+    const tab={history:[{url}],position:0,selectedAt:Date.now(),title:url?new URL(url).hostname:'ホーム',recent:new Map(),privateMode,zoom:100};
     tabs.push(tab);
     return tab;
   }
@@ -533,6 +533,7 @@ theme.addEventListener('change',applyTheme);
     resetReader();
     if(previousIcon)currentTab.favicon=previousIcon;
     currentTab=next;
+    currentTab.selectedAt=Date.now();
     browseMode.value=next.mode||'source';
     $('browseHomeQuery').value=next.homeInput||'';
     reader.style.zoom=String(next.zoom/100);
@@ -554,7 +555,7 @@ theme.addEventListener('change',applyTheme);
     const last=tab.history[tab.position];
     if(tab===currentTab&&tab.privateMode)closeSplit();
     if(!tab.privateMode&&last.url&&!accountPage(new URL(last.url))){
-      closedTabs.unshift({title:tab.title,url:last.url});
+      closedTabs.unshift({title:tab.title,url:last.url,closedAt:Date.now()});
       closedTabs.splice(20);
     }
     tabs.splice(index,1);
@@ -582,7 +583,7 @@ theme.addEventListener('change',applyTheme);
     const input=node('input');
     input.type='search';input.placeholder='タイトル・URLで検索';input.setAttribute('aria-label',input.placeholder);
     input.oninput=()=>{
-      for(const el of sheet.querySelectorAll('.lb-tool-row'))el.hidden=!el.textContent.toLowerCase().includes(input.value.trim().toLowerCase());
+      for(const el of sheet.querySelectorAll('.lb-tool-row'))el.hidden=!(el.textContent+' '+(el.dataset.searchUrl||'')).toLowerCase().includes(input.value.trim().toLowerCase());
     };
     sheet.append(input);
   }
@@ -599,7 +600,7 @@ theme.addEventListener('change',applyTheme);
         if(t.pinned)tabs.unshift(t);else tabs.push(t);
         drawTabs();tabList();
       }));
-    if(closedTabs.length)bar.append(tool('閉じたタブを開く',reopenTab));
+    if(closedTabs.length&&compact.matches)bar.append(tool('閉じたタブを開く',reopenTab));
     sheet.append(bar);
     const group=node('input');
     group.placeholder='現在のタブのグループ名';group.value=currentTab.group||'';group.maxLength=32;
@@ -615,25 +616,40 @@ theme.addEventListener('change',applyTheme);
     for(const tab of tabs){
       const entry=tab.history[tab.position];
       const caption=!compact.matches&&tab.title==='ホーム'?titleOf(tab).replace(/ホーム$/,'新しいタブ'):titleOf(tab);
-      const item=row(cards,caption,entry.url||'Browser',()=>switchTab(tab),()=>{
+      const details=compact.matches?entry.url||'Browser':desktop.tabDescription(entry.url,tab.selectedAt);
+      const item=row(cards,caption,details,()=>switchTab(tab),()=>{
         closeTab(tab);tabList();
       });
+      if(!compact.matches)item.dataset.searchUrl=entry.url||'';
       const host=entry.url?new URL(entry.url).hostname:'';
       const tile=node('span',null,'lb-site-tile');tile.dataset.mark=tab.privateMode?'◒':host.replace(/^www[.]/,'').slice(0,1).toUpperCase();
       tile.setAttribute('aria-hidden','true');
-      if(!host&&!tab.privateMode){
-        const logo=node('img');logo.src='./icon.svg';logo.alt='';tile.append(logo);
+      if(!tab.privateMode&&(!host||(!compact.matches&&tab.favicon))){
+        const logo=node('img');logo.src=host?tab.favicon:compact.matches?'./icon.svg':'./tab.svg';
+        logo.alt='';logo.referrerPolicy='no-referrer';tile.append(logo);
       }
       tile.style.setProperty('--site-hue',String(Array.from(host).reduce((v,c)=>(v*31+c.charCodeAt(0))%360,210)));
       const shot=tabPictures.get(tab);
-      if(shot?.entry===entry){
+      if(compact.matches&&shot?.entry===entry){
         tile.replaceChildren(shot.picture);
         tile.classList.add('lb-preview');
       }
       item.querySelector('.lb-tool-name').prepend(tile);
       if(tab===currentTab)item.setAttribute('aria-current','page');
     }
-    if(!compact.matches)sheet.querySelector('input[type=search]').focus();
+    if(!compact.matches){
+      const recent=node('div',null,'recent-tabs');
+      for(const last of closedTabs){
+        const item=row(recent,last.title,desktop.tabDescription(last.url,last.closedAt),()=>{
+          const index=closedTabs.indexOf(last);
+          if(index!==-1)closedTabs.splice(index,1);
+          newTab(false,last.url);
+        });
+        item.dataset.searchUrl=last.url;
+        item.firstChild.prepend(node('span','↶','recent-icon'));
+      }
+      desktop.styleTabs(cards,recent,bar,group);
+    }
     sheet.append(node('p','履歴を残さないタブも、接続先や通信経路にはアクセスが記録される場合があります。閉じると復元できません。'));
   }
   function readable(){
@@ -880,7 +896,11 @@ theme.addEventListener('change',applyTheme);
       e.preventDefault();travel(e.key==='ArrowLeft'?-1:1);return;
     }
     if(!(e.ctrlKey||e.metaKey))return;
-    const commands={s:!compact.matches&&!actions.hidden?()=>$('saveSource').click():null,t:()=>e.shiftKey?reopenTab():newTab(),w:()=>closeTab(currentTab),
+    if(!compact.matches&&e.shiftKey&&e.key.toLowerCase()==='a'){
+      e.preventDefault();tabList();return;
+    }
+    const commands={n:!compact.matches?()=>e.shiftKey?newTab(true):desktop.openWindow():null,
+      s:!compact.matches&&!actions.hidden?()=>$('saveSource').click():null,t:()=>e.shiftKey?reopenTab():newTab(),w:()=>closeTab(currentTab),
       l:()=>{shrinkDock(false);addressField.focus();addressField.select();},
       d:()=>{pageToolsMenu();Array.from(sheet.querySelectorAll('button')).find(b=>b.textContent.includes('ブックマークに追加'))?.click();},
       h:()=>library(visits,'履歴'),j:()=>library(downloads,'ダウンロード')};
