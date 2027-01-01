@@ -102,6 +102,26 @@ const {chromium}=require('playwright');
     assert.equal(await page.isChecked('#runOnFetch'),false);
     await resize(768);
     assert.equal(await page.innerText('#browseTabs'),'13');
+    // A short YouTube home page must fill the reader, even after rotating
+    // an iPad. On phones the reserved toolbar inset should match the page.
+    await click('.lb-home-links [data-site="https://www.youtube.com/"]');
+    await page.waitForSelector('.lb-yt-empty');
+    for(const [width,height] of [[1180,735],[820,1060],[390,844],[1366,900]]){
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(h=>document.querySelector('#browsePanel').clientHeight===h,height);
+      const layout=await page.evaluate(()=>{
+        const reader=document.querySelector('#browseReader'),view=reader.querySelector('.lb-youtube');
+        const style=getComputedStyle(reader);
+        return {
+          gap:reader.getBoundingClientRect().bottom-parseFloat(style.paddingBottom)-view.getBoundingClientRect().bottom,
+          background:style.backgroundColor,video:getComputedStyle(view).backgroundColor
+        };
+      });
+      assert.ok(layout.gap<=1,'Unfilled YouTube reader at '+width+'px: '+layout.gap+'px');
+      assert.equal(layout.video,'rgb(15, 15, 15)');
+      assert.equal(layout.background,layout.video);
+    }
+    console.log('PASS YouTube dark background fills landscape, portrait, phone and desktop readers');
     assert.deepEqual(errors,[]);
     console.log('PASS Windows frame, options, shortcuts, bookmark, suggestions, tab previews and compact handoff');
   }finally{await browser.close();app.close();}

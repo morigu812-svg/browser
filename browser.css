@@ -307,12 +307,15 @@ html body #browsePanel #browseFindMode{width:102px}
 }
 
 /* Scoped to the video reader. Keep the LINK BASE address bar and site boundary visible. */
+/* Include the reader's safe-area and toolbar padding in the video background. */
+#browseReader:has(>.lb-youtube){--yt-bg:#fff}
+body.night-mode #browseReader:has(>.lb-youtube){--yt-bg:#0f0f0f}
 #browseReader .lb-youtube{
- --yt-bg:#fff;--yt-fg:#0f0f0f;--yt-muted:#606060;--yt-chip:#f2f2f2;--yt-hover:#e6e6e6;--yt-line:#c6c6c6;
+ --yt-fg:#0f0f0f;--yt-muted:#606060;--yt-chip:#f2f2f2;--yt-hover:#e6e6e6;--yt-line:#c6c6c6;
  display:grid;grid-template-columns:214px minmax(0,1fr);grid-template-rows:64px 1fr;
  background:var(--yt-bg)!important;color:var(--yt-fg)!important;font:14px/1.4 Arial,'Noto Sans JP',sans-serif;min-height:100%
 }
-body.night-mode #browseReader .lb-youtube{--yt-bg:#0f0f0f;--yt-fg:#f1f1f1;--yt-muted:#aaa;--yt-chip:#272727;--yt-hover:#393939;--yt-line:#454545}
+body.night-mode #browseReader .lb-youtube{--yt-fg:#f1f1f1;--yt-muted:#aaa;--yt-chip:#272727;--yt-hover:#393939;--yt-line:#454545}
 #browseReader .lb-youtube.compact{grid-template-columns:76px minmax(0,1fr)}
 #browseReader .lb-youtube:has(.lb-yt-watch).compact{grid-template-columns:0 minmax(0,1fr)}
 #browseReader .lb-youtube:has(.lb-yt-watch).compact nav{visibility:hidden}
@@ -455,7 +458,7 @@ html body #browsePanel #browseReader .lb-yt-reel h2{font-size:16px;margin:6px 0}
 /* The browser is an opaque viewport even when dialog glass styling is active. */
 html body #browsePanel#browsePanel[open]{background:var(--paper,#fff)!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;overflow:hidden!important;isolation:isolate}
 html body #browsePanel#browsePanel::backdrop{background:#08111f!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html body #browsePanel#browsePanel #browseReader{background:var(--paper,#fff)!important;min-height:0;flex:1 1 0}
+html body #browsePanel#browsePanel #browseReader{background:var(--yt-bg,var(--paper,#fff))!important;min-height:0;flex:1 1 0}
 
 /* HTML reader home */
 #browsePanel{--start-wallpaper:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%201440%20820%22%20preserveAspectRatio=%22xMidYMid%20slice%22%3E%3Cdefs%3E%3ClinearGradient%20id=%22sky%22%20x2=%220%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23163f7f%22/%3E%3Cstop%20offset=%22.42%22%20stop-color=%22%23498ec5%22/%3E%3Cstop%20offset=%22.61%22%20stop-color=%22%23efabb0%22/%3E%3Cstop%20offset=%22.69%22%20stop-color=%22%23ffd6aa%22/%3E%3Cstop%20offset=%22.7%22%20stop-color=%22%23719fc2%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%230c3963%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id=%22water%22%20x2=%220%22%20y2=%221%22%3E%3Cstop%20stop-color=%22%23b1d1d6%22/%3E%3Cstop%20offset=%22.26%22%20stop-color=%22%235c91b4%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23123957%22/%3E%3C/linearGradient%3E%3CradialGradient%20id=%22light%22%3E%3Cstop%20stop-color=%22%23ffdeb0%22%20stop-opacity=%22.87%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23ffbaa4%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath%20fill=%22url%28%23sky%29%22%20d=%22M0%200h1440v820H0z%22/%3E%3Cellipse%20cx=%22903%22%20cy=%22469%22%20rx=%22465%22%20ry=%22285%22%20fill=%22url%28%23light%29%22/%3E%3Ccircle%20cx=%22903%22%20cy=%22477%22%20r=%2246%22%20fill=%22%23fff4cd%22/%3E%3Cpath%20fill=%22%23778bb3%22%20d=%22M0%20374%20150%20400%20340%20322%20506%20434%20578%20406%20664%20450%20750%20466%20840%20496%20938%20510%201120%20427%201160%20453%201354%20311%201440%20421V590H0Z%22/%3E%3Cpath%20fill=%22%23526e9c%22%20d=%22M0%20300%20196%20430%20290%20417%20418%20479%20535%20464%20765%20534%20975%20515%201080%20473%201190%20440%201310%20385%201440%20364V581H0Z%22/%3E%3Cpath%20fill=%22%2331567e%22%20d=%22M0%20350%20104%20389%20215%20471%20296%20488%20340%20480%20490%20525%20597%20529%20705%20555%201015%20547%201154%20489%201299%20464%201440%20400V593H0Z%22/%3E%3Cpath%20fill=%22url%28%23water%29%22%20d=%22M0%20550H1440V820H0Z%22/%3E%3Cellipse%20cx=%22903%22%20cy=%22550%22%20rx=%22200%22%20ry=%22167%22%20fill=%22url%28%23light%29%22/%3E%3Cpath%20fill=%22%23183f61%22%20d=%22M0%20405%20109%20484%20271%20516%20364%20566%20501%20586%20364%20594%20194%20580%200%20606ZM1440%20437%201222%20502%201157%20550%201040%20572%201153%20579%201304%20564%201440%20570Z%22/%3E%3Cpath%20fill=%22%23102e4a%22%20d=%22M0%20527%20261%20618%20193%20634%20298%20692%20455%20724%20542%20820H0ZM1440%20550%201278%20579%201170%20639%201107%20649%201054%20676%20930%20717%20798%20739%20716%20820H1440Z%22/%3E%3Cpath%20fill=%22%23082038%22%20d=%22M0%20655%20210%20710%20389%20762%20529%20820H0ZM1440%20647%201252%20695%201022%20772%20841%20820H1440Z%22/%3E%3Cpath%20stroke=%22%23ffe7be%22%20stroke-width=%223%22%20stroke-linecap=%22round%22%20opacity=%22.7%22%20d=%22M876%20560h50m-28%208h42m-68%206h35m-8%208h18m-29%2010h34m-9%2012h22m-67%2011h38m-31%2013h48m-13%2022h25%22/%3E%3Cpath%20stroke=%22%23f0f7ff%22%20fill=%22none%22%20stroke-width=%222.5%22%20stroke-linecap=%22round%22%20d=%22M455%20174q12-1%2018%208%203-9%2016-13m-72%2023q6-2%2013%204%203-6%2010-8m47-44q7-1%2011%205%204-6%2010-8%22/%3E%3C/svg%3E")}

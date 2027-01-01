@@ -2686,9 +2686,8 @@ theme.addEventListener('change',applyTheme);
     if(route.feed||route.short)extra.seen=shortMemory(extra.library,tab.privateMode);
     const {view,render,searchingWeb,suspend}=youtubeView(url,route,form,runScript,controller.signal,cached?.catalog?cached.items:[],currentTab.mediaFiles??=new Map(),extra);
     suspendPlayer=suspend;
-    const wrap=document.createElement('div');
-    wrap.append(view);
-    reader.replaceChildren(wrap);
+    // Resolve the view's 100% minimum height against the scrollable reader.
+    reader.replaceChildren(view);
     reader.hidden=false;
     reader.scrollTop=0;
     const query=url.searchParams.get('search_query')?.trim();
