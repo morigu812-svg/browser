@@ -14,7 +14,7 @@ async function check(browser,brokenHD){
     const u=new URL(route.request().url());
     if(u.origin===origin){
       if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
-      if(['/browser-youtube.js','/browser-mp4-client.js'].includes(u.pathname)){
+      if(['/browser-youtube.js','/youtube-history.js','/browser-mp4-client.js'].includes(u.pathname)){
         return route.fulfill({path:path.resolve(__dirname,'../..',u.pathname.slice(1)),contentType:'text/javascript'});
       }
     }

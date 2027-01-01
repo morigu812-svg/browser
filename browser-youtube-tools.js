@@ -1,18 +1,11 @@
 // Optional tools for the Browser player. No remote HTML or persistent account state.
+import {videoInfo,readWatches,lastWatch,removeWatch,clearWatches} from './youtube-history.js';
 const root='https://www.youtube.com';
 const videoId=id=>typeof id==='string'&&/^[\w-]{11}$/.test(id);
 const channelId=id=>typeof id==='string'&&/^UC[\w-]{22}$/.test(id);
 const listId=id=>typeof id==='string'&&/^[\w-]{2,128}$/.test(id);
 const channelLink=id=>channelId(id)?root+'/channel/'+id+'/videos':'';
 const clean=v=>typeof v==='string'?v.trim().slice(0,350):'';
-function videoInfo(v){
-  const id=v?.videoId||v?.id;
-  if(!videoId(id))return null;
-  const path=clean(v.channelUrl);
-  return {id,title:clean(v.title)||id,author:clean(v.author?.name||v.author||v.channelName),
-    channelUrl:/^https:\/\/www\.youtube\.com\/(?:channel\/UC[\w-]{22}|@[^/?#\\]+)\/videos$/.test(path)?path:channelLink(v.channelId||v.authorId),
-    short:!!(v.short||v.type==='short'||v.contentType==='shorts'),duration:clean(v.duration),meta:clean(v.shortCount||v.meta||v.viewCountText||v.views)};
-}
 const videos=arr=>Array.isArray(arr)?arr.map(videoInfo).filter(Boolean):[];
 function el(tag,text,cls){
   const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;
@@ -38,7 +31,7 @@ const channelOK=href=>typeof href==='string'&&/^https:\/\/www\.youtube\.com\/(?:
 const storeKey='browser.youtube.v1.';
 function library(state,privateMode){
   if(state.lists)return state;
-  Object.assign(state,{lists:new Map(),channels:new Map(),history:new Map(),searches:[],saved:new Map()});
+  Object.assign(state,{lists:new Map(),channels:new Map(),searches:[],saved:new Map()});
   state.save=key=>{
     if(privateMode)return;
     try{localStorage.setItem(storeKey+key,JSON.stringify([...state[key]]));state.unsaved=false}
@@ -53,20 +46,11 @@ function library(state,privateMode){
       for(const pair of data){
         if(!Array.isArray(pair))continue;
         const [k,v]=pair;
-        if(key==='channels'){
-          if(channelOK(k)&&clean(v))state.channels.set(k,clean(v));
-        }else if(videoId(k)&&v?.id===k&&Number.isFinite(v.at)){
-          const info=videoInfo(v);
-          if(info)state.history.set(k,{...info,at:v.at,position:+v.position||0,length:+v.length||0,watched:+v.watched||0});
-        }
+        if(channelOK(k)&&clean(v))state.channels.set(k,clean(v));
       }
     }catch{}
   };
-  state.restore('channels');state.restore('history');
-  state.clearHistory=()=>{
-    state.seenShorts?.clear();
-    if(!privateMode)try{localStorage.removeItem(storeKey+'shorts')}catch{}
-    state.history.clear();state.searches.length=0;state.save('history')};
+  state.restore('channels');
   return state;
 }
 function stamp(value){
@@ -155,7 +139,6 @@ export function mount({view,body,form,url,route,signal,extra}){
   }
   if(!privateMode)window.addEventListener('storage',event=>{
     if(event.key===storeKey+'channels')lib.restore('channels');
-    if(event.key===storeKey+'history')lib.restore('history');
   },{signal});
   let disposeBox;
   function close(){
@@ -240,10 +223,47 @@ export function mount({view,body,form,url,route,signal,extra}){
     if(!lib.channels.size)box.append(el('small','動画またはチャンネルの「チャンネル登録」で追加できます。'));
     for(const [href,name] of lib.channels)box.append(line(btn(name,()=>go(new URL(href))),btn('登録解除',()=>{lib.channels.delete(href);save('channels');channels();refresh()})));
   }
+  // Render a page at a time; search still covers the entire on-device history.
+  function historyPages(container,term,stale,append){
+    let next=null;
+    const more=btn('さらに表示',batch);
+    async function batch(){
+      more.remove();
+      const loading=el('small','視聴履歴を読み込み中…');
+      container.append(loading);
+      try{
+        const result=await readWatches(term,next,stale);
+        if(stale())return;
+        if(!result.entries.length&&!next)container.append(el('p',term?'一致する履歴がありません。':'視聴した動画がここに表示されます。'));
+        if(result.entries.length)append(result.entries);
+        next=result.next;
+        if(next)container.append(more);
+      }catch{
+        if(!stale())container.append(el('small','視聴履歴を読み込めませんでした。'),btn('再試行',batch));
+      }finally{loading.remove();}
+    }
+    batch();
+  }
+  async function erase(entry,refresh){
+    if(privateMode)return;
+    try{
+      if(entry)await removeWatch(entry.key);
+      else{
+        if(!confirm('このブラウザの視聴履歴をすべて削除しますか？'))return;
+        await clearWatches();
+        lib.seenShorts?.clear();
+        try{localStorage.removeItem(storeKey+'shorts');}catch{}
+      }
+      if(!signal.aborted)refresh();
+    }catch{say('視聴履歴を削除できませんでした。');}
+  }
   function history(){
     show('視聴履歴');
-    box.append(btn('履歴をクリア',()=>{lib.clearHistory();history()}));
-    rows([...lib.history.values()].reverse(),v=>[btn('削除',()=>{lib.history.delete(v.id);save('history');history()})]);
+    const turn=page;
+    box.append(btn('履歴をクリア',()=>erase(null,history)));
+    historyPages(box,'',()=>signal.aborted||turn!==page,list=>{
+      rows(list,v=>[btn('削除',()=>erase(v,history))]);
+    });
   }
   function searches(){
     show('検索履歴');box.append(btn('検索履歴を消去',()=>{lib.searches.length=0;tools.querySelector('datalist')?.remove();searches()}));
@@ -612,41 +632,6 @@ export function mount({view,body,form,url,route,signal,extra}){
       if(first){
         light();
 
-        let lastTime=0,lastPosition=0,lastWrite=0,dirty=false;
-        function flush(){
-          if(dirty){save('history');dirty=false;lastWrite=performance.now()}
-        }
-        function record(position,length,playing,ended){
-          if(privateMode||signal.aborted||!Number.isFinite(position)||position<0)return;
-          const now=performance.now(),prev=lib.history.get(id);
-          if(!playing||!position){
-            if(ended&&prev&&Number.isFinite(length)&&length>0){prev.position=prev.length=length;dirty=true}
-            lastTime=0;flush();return;
-          }
-          const dt=(now-lastTime)/1000,delta=position-lastPosition;
-          let watched=prev?.watched||0;
-          if(lastTime&&dt>0&&dt<8&&delta>0&&delta<=dt*4+0.4)watched+=Math.min(dt,delta*4);
-          if(position!==lastPosition||!lastTime){
-            lastPosition=position;lastTime=now;
-            const entry={...current,position,watched,at:Date.now(),length:Number.isFinite(length)&&length>0?length:prev?.length||seconds(current)};
-            lib.history.delete(id);lib.history.set(id,entry);
-            if(lib.history.size>1000)lib.history.delete(lib.history.keys().next().value);
-            dirty=true;
-            if(!prev||now-lastWrite>=4000)flush();
-          }
-        }
-        extra.recordTime=record;
-        for(const type of ['timeupdate','pause','ended','seeking']){
-          player.holder.addEventListener(type,e=>{
-            if(e.target!==video())return;
-            const v=e.target;
-            if(type==='seeking'){lastTime=0;return}
-            record(v.currentTime,v.duration,!v.paused&&!v.seeking,v.ended);
-          },{capture:true,signal});
-        }
-        signal.addEventListener('abort',flush,{once:true});
-        window.addEventListener('pagehide',flush,{signal});
-        document.addEventListener('visibilitychange',flush,{signal});
         player.holder.addEventListener('ended',e=>{
           if(player.route.short||document.hidden||!view.isConnected)return;
           const master=player.holder.querySelector('audio')||video();
@@ -685,11 +670,19 @@ export function mount({view,body,form,url,route,signal,extra}){
       const row=el('article',null,'ytx-entry'),pic=el('div',null,'ytx-shot'),img=el('img');
       img.src='https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg';img.loading='lazy';img.alt='';img.referrerPolicy='no-referrer';
       pic.append(img);
-      const h=lib.history.get(v.id),length=h?.length||seconds(v);
-      if(length)pic.append(el('span',stamp(length)));
-      if(h&&length){
-        const progress=el('i');progress.style.width=Math.min(100,h.position/length*100)+'%';pic.append(progress);
+      let h=historical?v:null,length=h?.length||seconds(v);
+      function progress(){
+        pic.replaceChildren(img);
+        if(length)pic.append(el('span',stamp(length)));
+        if(h&&length){
+          const bar=el('i');bar.style.width=Math.min(100,h.position/length*100)+'%';pic.append(bar);
+        }
       }
+      progress();
+      if(!historical&&!privateMode)lastWatch(v.id).then(latest=>{
+        if(!latest||signal.aborted)return;
+        h=latest;length=h.length||length;progress();
+      }).catch(()=>{});
       const link=el('a'),copy=el('div');
       link.href=root+(v.short?'/shorts/':'/watch?v=')+v.id;
       link.onclick=e=>{
@@ -703,7 +696,7 @@ export function mount({view,body,form,url,route,signal,extra}){
       }else if(v.meta)copy.append(el('small',v.meta));
       link.append(pic,copy);row.append(link);
       if(historical){
-        const del=btn('×',()=>{lib.history.delete(v.id);save('history');render()});
+        const del=btn('×',()=>erase(v,render));
         del.setAttribute('aria-label',v.title+' を履歴から削除');row.append(del);
       }
       return row;
@@ -743,18 +736,22 @@ export function mount({view,body,form,url,route,signal,extra}){
         }
         batch();
       }else{
-        const list=[...lib.history.values()].reverse().filter(v=>match(v.title+' '+v.author));
+        if(privateMode){
+          content.append(el('p','プライベートタブでは視聴履歴を記録しません。'));
+          return;
+        }
         const today=new Date(),yesterday=new Date();yesterday.setDate(today.getDate()-1);
         let last='';
-        for(const v of list){
-          const d=new Date(v.at),key=d.toDateString();
-          if(last!==key)content.append(el('h2',key===today.toDateString()?'今日':key===yesterday.toDateString()?'昨日':d.toLocaleDateString('ja-JP',{dateStyle:'long'})));
-          last=key;content.append(card(v,list,true));
-        }
-        if(!list.length)content.append(el('p',lib.history.size?'一致する履歴がありません。':'視聴した動画がここに表示されます。'));
+        historyPages(content,search.value.trim().toLowerCase(),()=>signal.aborted||turn!==generation,list=>{
+          for(const v of list){
+            const d=new Date(v.at),key=d.toDateString();
+            if(last!==key)content.append(el('h2',key===today.toDateString()?'今日':key===yesterday.toDateString()?'昨日':d.toLocaleDateString('ja-JP',{dateStyle:'long'})));
+            last=key;content.append(card(v,list,true));
+          }
+        });
       }
     }
-    if(!subscriptions)head.append(btn('履歴をすべて削除',()=>{if(confirm('このブラウザの視聴履歴をすべて削除しますか？')){lib.clearHistory();render()}}));
+    if(!subscriptions&&!privateMode)head.append(btn('履歴をすべて削除',()=>erase(null,render)));
     let timer;
     search.oninput=()=>{clearTimeout(timer);timer=setTimeout(render,subscriptions?400:80)};
     signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});

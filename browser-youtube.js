@@ -1,4 +1,5 @@
 // Keep remote scripts out of the admin document. Public lists are read as JSON, never as executable markup.
+import {recordPlayback} from './youtube-history.js';
 const site='https://www.youtube.com';
 const videoId=id=>typeof id==='string'&&/^[\w-]{11}$/.test(id);
 const playlistId=id=>typeof id==='string'&&/^[\w-]{2,128}$/.test(id);
@@ -1009,7 +1010,7 @@ function watchPage(body,route,runScript,signal,items,url,files,extra){
           if(Number.isFinite(info.playerState))playing=info.playerState===1;
           if(playing)clearInterval(timer);
           if(route.short&&playing&&position>0)extra?.seen?.mark(id);
-          extra?.recordTime?.(position,duration,playing,info.playerState===0);
+          extra?.recordTime?.(position,duration,playing,info.playerState===0,info.videoData);
         },{signal:active});
       }
       frame.src=target.href;
@@ -1346,7 +1347,8 @@ function watchPage(body,route,runScript,signal,items,url,files,extra){
     extra.media=()=>({catalog,download:catalog&&playbackClient?.selectMp4PlaybackCandidates(catalog,'auto','ja'),
       local:files.get(id)});
     extra.startLocal=file=>{if(!signal.aborted&&!files.has(id)){files.set(id,file);startFile(file)}};
-    extra.player={route,item,items,url,main,holder,controls,actions};
+    extra.player={route,item,items,url,main,holder,controls,actions,get videoTitle(){return catalog?.title}};
+    recordPlayback(extra,signal);
     queueMicrotask(()=>extra.refresh?.());
   }
   if(extra&&extra.tab.openLocal===id){
@@ -1402,7 +1404,7 @@ export function youtubeView(url,route,form,runScript,signal,items=[],files=new M
       if(!ok||!payload||payload.error)throw Error();
       return payload;
     };
-    import('./browser-youtube-tools.js?v=3').then(({mount})=>{
+    import('./browser-youtube-tools.js?v=4').then(({mount})=>{
       if(!signal.aborted)mount({view,body,form,url,route,signal,extra});
     }).catch(()=>{if(route.libraryPage&&!signal.aborted)body.append(element('p','一覧を読み込めませんでした。'))});
   }

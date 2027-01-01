@@ -55,9 +55,8 @@ export function installDesktop(api){
     if(!url)return api.library(bookmarks,'ブックマーク');
     if(!api.canBookmark(url))return;
     const old=bookmarks.findIndex(b=>b.url===url);
-    if(old<0)bookmarks.unshift({title:current().title,url});else bookmarks.splice(old,1);
+    if(!api.setBookmark({title:current().title,url},old<0))return;
     $('browsePanel').querySelector('[role=alert]').textContent=old<0?'ブックマークに追加しました':'ブックマークを削除しました';
-    refresh();
   });
   const options=button('desktopOptions','ブラウザのツール',path('M4 4h6V3a2.5 2.5 0 1 1 5 0v1h5v6h1a2.5 2.5 0 1 1 0 5h-1v5h-6a3 3 0 1 0-6 0H4v-6a3 3 0 1 0 0-6z'),()=>toggleOptions(popup.hidden));
   const popup=node('section',null,'pc');popup.id='desktopSettings';popup.hidden=true;
@@ -145,7 +144,7 @@ export function installDesktop(api){
     }
     countTiles();
   }
-  // Keep custom links in memory, consistent with bookmarks and browsing history.
+  // Custom shortcuts remain local to this session.
   function editShortcut(existing){
     api.showSheet(existing?'ショートカットを編集':'ショートカットを追加');
     const form=node('form',null,'shortcut-form');
@@ -513,7 +512,7 @@ export function installDesktop(api){
     }
     grid.append(button('desktopMenuSettings','ブラウザのツール',options.innerHTML+'ブラウザのツール',()=>{api.hideSheet();toggleOptions(true);}));
   }
-  // Suggestions are drawn solely from this session. No keystrokes are transmitted.
+  // Suggestions use local bookmarks and browsing history. No keystrokes are transmitted.
   const list=node('div',null,'pc');list.hidden=true;list.id='addressChoices';
   list.setAttribute('role','listbox');box.after(list);
   let selected=-1,typed='';

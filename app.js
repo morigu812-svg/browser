@@ -394,6 +394,52 @@ theme.addEventListener('change',applyTheme);
   const siteScripts=new Map();
   let videoLibrary={};
   const tabs=[],closedTabs=[],bookmarks=[],readingList=[],downloads=[];
+  const bookmarkKey='browser.bookmarks.v1';
+  let bookmarksTemporary=false;
+  function mergeBookmarks(target,items){
+    const urls=new Set(target.map(item=>item.url));
+    for(const item of items){
+      const url=typeof item?.url==='string'&&webAddress(item.url,'about:blank');
+      if(!url||typeof item.title!=='string'||urls.has(url)||accountPage(new URL(url)))continue;
+      urls.add(url);
+      target.push({url,title:item.title.trim().slice(0,350)||new URL(url).hostname});
+    }
+  }
+  function restoreBookmarks(){
+    try{
+      const data=JSON.parse(localStorage.getItem(bookmarkKey)||'[]');
+      if(!Array.isArray(data))return;
+      bookmarks.length=0;
+      mergeBookmarks(bookmarks,data);
+    }catch{bookmarksTemporary=true;}
+  }
+  function changeBookmarks(edit){
+    // Apply the change to the latest copy, including edits in another window.
+    if(!bookmarksTemporary)restoreBookmarks();
+    edit();
+    try{
+      localStorage.setItem(bookmarkKey,JSON.stringify(bookmarks));
+      bookmarksTemporary=false;
+    }catch{
+      bookmarksTemporary=true;
+      browseStatus.textContent='ブックマークを保存できません。このページを開いている間のみ有効です。';
+    }
+    desktop.refresh();mobile.refresh();
+    return !bookmarksTemporary;
+  }
+  function setBookmark(item,save){
+    return changeBookmarks(()=>{
+      const index=bookmarks.findIndex(b=>b.url===item.url);
+      if(index!==-1)bookmarks.splice(index,1);
+      if(save)bookmarks.unshift({url:item.url,title:item.title.slice(0,350)});
+    });
+  }
+  restoreBookmarks();
+  window.addEventListener('storage',event=>{
+    if((event.key!==null&&event.key!==bookmarkKey)||bookmarksTemporary)return;
+    restoreBookmarks();desktop.refresh();mobile.refresh();
+    if(shelf.open&&sheetTitle.textContent==='ブックマーク')library(bookmarks,'ブックマーク');
+  });
   const visits=createVisitHistory(url=>{
     if(typeof url!=='string'||!webAddress(url,'about:blank'))return false;
     const target=new URL(url);
@@ -795,11 +841,7 @@ theme.addEventListener('change',applyTheme);
           const data=JSON.parse(await upload.files[0].text());
           if(!upload.isConnected||currentTab!==sourceTab)return;
           if(!Array.isArray(data))throw Error();
-          for(const entry of data){
-            const url=webAddress(entry?.url,'about:blank');
-            if(!url||typeof entry.title!=='string'||bookmarks.some(b=>b.url===url))continue;
-            bookmarks.push({url,title:entry.title.slice(0,200)||new URL(url).hostname});
-          }
+          changeBookmarks(()=>mergeBookmarks(bookmarks,data));
           library(list,title);
         }catch{if(upload.isConnected)sheet.append(node('p','ブックマークのJSONを読み込めませんでした。'));}
       };
@@ -812,11 +854,17 @@ theme.addEventListener('change',applyTheme);
         if(list===downloads)return sendFile(item.title,item.text);
         hideSheet();browseMode.value='source';readWebsite(new URL(item.url));
       };
-      row(sheet,item.title,item.url,open,()=>{list.splice(list.indexOf(item),1);library(list,title);});
+      row(sheet,item.title,item.url,open,()=>{
+        if(list===bookmarks)setBookmark(item,false);
+        else list.splice(list.indexOf(item),1);
+        library(list,title);
+      });
     }
     desktop.refresh();mobile.refresh();
     if(!list.length)sheet.append(node('p','項目はありません。'));
-    sheet.append(node('p','このページを再読み込みすると消去されます。'));
+    sheet.append(node('p',list===bookmarks
+      ?bookmarksTemporary?'保存できません。このページを開いている間のみ有効です。':'ブックマークはこのブラウザに保存されます。'
+      :'このページを再読み込みすると消去されます。'));
   }
   function pageToolsMenu(){
     showSheet('ブラウザメニュー');
@@ -855,8 +903,7 @@ theme.addEventListener('change',applyTheme);
     if(url&&!accountPage(new URL(url))){
       const saved=bookmarks.findIndex(b=>b.url===url);
       add(saved<0?'☆ ブックマークに追加':'★ ブックマークを解除',()=>{
-        if(saved<0)bookmarks.unshift(item);else bookmarks.splice(saved,1);
-        desktop.refresh();pageToolsMenu();
+        setBookmark(item,saved<0);pageToolsMenu();
       });
       const share=async useShare=>{
         try{
@@ -935,9 +982,8 @@ theme.addEventListener('change',applyTheme);
     sheet.append(line,tool('履歴と一時キャッシュを消去',async()=>{
       const cleared=visits.clear();
       closedTabs.length=0;
-      videoLibrary.clearHistory?.();
-      videoLibrary.seenShorts?.clear();
-      try{localStorage.removeItem('browser.youtube.v1.shorts');localStorage.removeItem('browser.youtube.v1.history')}catch{}
+      // YouTube watch records are managed separately in its history screen.
+      if(videoLibrary.searches)videoLibrary.searches.length=0;
       for(const tab of tabs){
         delete tab.previewTheme;
         tab.ytPages?.clear();tab.ytPending=null;tab.recent.clear();tab.styles=null;tab.searchPage=null;
@@ -945,7 +991,7 @@ theme.addEventListener('change',applyTheme);
       }
       updateTools();hideSheet();
       browseStatus.textContent=await cleared?'履歴と一時キャッシュを消去しました。':'保存済みの閲覧履歴を消去できませんでした。';
-    }));
+    }),node('p','YouTubeの視聴履歴は残ります。削除するにはYouTubeの「履歴」を開いてください。'));
     if(compact.matches)mobile.settings(grid);else desktop.styleMenu(grid);
   }
   $('browseTools').onclick=pageToolsMenu;
@@ -2680,7 +2726,7 @@ theme.addEventListener('change',applyTheme);
   }
   const youtubeSearch={name:'YouTube',key:'search_query',url:'https://www.youtube.com/results'};
   const youtubeHost=url=>/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(url.hostname);
-  const loadYouTube=()=>import('./browser-youtube.js?v=37');
+  const loadYouTube=()=>import('./browser-youtube.js?v=38');
   function rememberCatalog(tab,result){
     const pages=tab.ytPages??=new Map();
     pages.delete(result.catalog);
@@ -2729,6 +2775,7 @@ theme.addEventListener('change',applyTheme);
         return youtubeCollection(channel,u=>youtubeRequest(tab,u,controller.signal),stale);
       },
       library:tab.privateMode?(tab.privateLibrary??={}):videoLibrary,
+      notify:message=>{browseStatus.textContent=message;},
       playOnOpen,privateMode:tab.privateMode, tab:tab.videoTools??={},
       go:target=>{if(!stale()&&currentTab===tab&&youtubeRoute(target))readWebsite(target)}
     };
@@ -2918,7 +2965,7 @@ theme.addEventListener('change',applyTheme);
   });
 
 const desktop=installDesktop({
-  compact,node,tool,menu,bookmarks,tabs,visits,downloads,tabPictures,
+  compact,node,tool,menu,bookmarks,setBookmark,tabs,visits,downloads,tabPictures,
   current:()=>currentTab,engine:()=>engineChoice,entry:currentEntry,
   canBookmark:url=>url&&!accountPage(new URL(url)),
   closeBrowser,closeTab,newTab,drawTabs,updateTools,library,showSheet,hideSheet,
