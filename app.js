@@ -1,4 +1,5 @@
 // Standalone browser based on My-Links 49776f9.
+import {createVisitHistory} from './visit-history.js';
 import {installMobile} from './mobile.js';
 import {installDesktop} from './desktop.js';
 import {requestPublic, staticOnly} from './client.js';
@@ -392,7 +393,13 @@ theme.addEventListener('change',applyTheme);
   });
   const siteScripts=new Map();
   let videoLibrary={};
-  const tabs=[],closedTabs=[],bookmarks=[],readingList=[],visits=[],downloads=[];
+  const tabs=[],closedTabs=[],bookmarks=[],readingList=[],downloads=[];
+  const visits=createVisitHistory(url=>{
+    if(typeof url!=='string'||!webAddress(url,'about:blank'))return false;
+    const target=new URL(url);
+    // Do not retain account pages or URL credentials in persistent history.
+    return !accountPage(target)&&!/(?:^|[?&#])(?:access_token|id_token|refresh_token|password|token|code)=/i.test(target.search+target.hash);
+  },message=>{browseStatus.textContent=message;});
   let engineChoice='Yahoo! JAPAN',speech=null;
   const shelf=$('browseShelf'),sheet=$('browseSheet'),sheetTitle=$('browseSheetTitle');
   const strip=$('browseStrip'),tabCount=$('browseTabs');
@@ -545,8 +552,12 @@ theme.addEventListener('change',applyTheme);
     reader.style.zoom=String(next.zoom/100);
     const url=currentEntry().url;
     addressField.value=url;
-    if(url)readWebsite(new URL(url),false);
-    else{
+    if(url){
+      // A link opened in a background tab is first visited when selected.
+      const entry=currentEntry();
+      if(!next.privateMode&&!entry.documentKey&&!entry.record)entry.record=visits.add(url);
+      readWebsite(new URL(url),false);
+    }else{
       if(next.fileView){reader.replaceChildren(...next.fileView);reader.hidden=false;delete next.fileView;}
       updateTools();
       if(reader.hidden&&!compact.matches)addressField.focus();
@@ -734,8 +745,48 @@ theme.addEventListener('change',applyTheme);
     a.download=name;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   }
+  async function showVisits(){
+    const status=node('p','読み込み中…');
+    status.setAttribute('role','status');
+    sheet.append(status);
+    const items=await visits.read();
+    if(!status.isConnected)return;
+    status.textContent=visits.unavailable?'履歴の保存に問題があります。ブラウザの保存設定と空き容量を確認してください。':
+      '通常タブの最新100件をこのブラウザに保存します。101件目からは古い順に削除します。';
+    const input=node('input');
+    input.type='search';input.placeholder='履歴を検索';input.setAttribute('aria-label',input.placeholder);
+    const rows=node('div'),empty=node('p');
+    sheet.append(input,rows,empty);
+    const date=new Intl.DateTimeFormat('ja-JP',{dateStyle:'short',timeStyle:'short'});
+    function filter(){
+      const term=input.value.trim().toLowerCase();
+      let shown=0;
+      for(const el of rows.children){
+        el.hidden=!el.textContent.toLowerCase().includes(term);
+        if(!el.hidden)shown++;
+      }
+      empty.hidden=shown>0;
+      empty.textContent=term?'一致する履歴はありません。':'項目はありません。';
+    }
+    for(const item of items){
+      const description=date.format(item.at)+' ・ '+item.url;
+      const el=row(rows,item.title,description,()=>{
+        hideSheet();browseMode.value='source';readWebsite(new URL(item.url));
+      },async()=>{
+        const remove=el.querySelector('.lb-tool-x');
+        remove.disabled=true;
+        if(!await visits.remove(item)){
+          remove.disabled=false;status.textContent='履歴を削除できませんでした。';return;
+        }
+        el.remove();filter();
+      });
+    }
+    input.oninput=filter;
+    filter();
+  }
   function library(list,title){
     showSheet(title);
+    if(list===visits)return showVisits();
     if(list===bookmarks){
       const upload=node('input');upload.type='file';upload.accept='.json';upload.hidden=true;
       upload.onchange=async()=>{
@@ -881,8 +932,9 @@ theme.addEventListener('change',applyTheme);
     for(const engine of [yahoo,googleEngine,bingEngine])select.add(new Option(engine.name,engine.name,false,engineChoice===engine.name));
     select.onchange=()=>{engineChoice=select.value;desktop.refresh();};
     const line=node('label','検索エンジン','lb-scale');line.append(select);
-    sheet.append(line,tool('履歴と一時キャッシュを消去',()=>{
-      visits.length=closedTabs.length=0;
+    sheet.append(line,tool('履歴と一時キャッシュを消去',async()=>{
+      const cleared=visits.clear();
+      closedTabs.length=0;
       videoLibrary.clearHistory?.();
       videoLibrary.seenShorts?.clear();
       try{localStorage.removeItem('browser.youtube.v1.shorts');localStorage.removeItem('browser.youtube.v1.history')}catch{}
@@ -891,7 +943,8 @@ theme.addEventListener('change',applyTheme);
         tab.ytPages?.clear();tab.ytPending=null;tab.recent.clear();tab.styles=null;tab.searchPage=null;
         tab.history=[tab.history[tab.position]];tab.position=0;
       }
-      updateTools();hideSheet();browseStatus.textContent='履歴と一時キャッシュを消去しました。';
+      updateTools();hideSheet();
+      browseStatus.textContent=await cleared?'履歴と一時キャッシュを消去しました。':'保存済みの閲覧履歴を消去できませんでした。';
     }));
     if(compact.matches)mobile.settings(grid);else desktop.styleMenu(grid);
   }
@@ -923,11 +976,7 @@ theme.addEventListener('change',applyTheme);
     currentTab.history.push(entry);
     if(currentTab.history.length>40)currentTab.history.shift();
     currentTab.position=currentTab.history.length-1;
-    if(url&&!currentTab.privateMode&&!accountPage(new URL(url))){
-      const record={url,title:new URL(url).hostname};
-      entry.record=record;
-      visits.unshift(record);visits.splice(300);
-    }
+    if(url&&!currentTab.privateMode)entry.record=visits.add(url);
     return entry;
   }
   function rememberScroll(top){
@@ -1007,7 +1056,7 @@ theme.addEventListener('change',applyTheme);
     submit.setAttribute('aria-label',caption);
     const label=$('browseTitle');
     label.textContent=titleOf(currentTab);
-    if(currentEntry()?.record)currentEntry().record.title=currentTab.title;
+    visits.title(currentEntry()?.record,currentTab.title);
     drawTabs();
     label.title=currentTab.title;
     desktop.refresh();mobile.refresh();
