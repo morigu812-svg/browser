@@ -1,0 +1,13 @@
+{
+  "name": "standalone-browser",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/read.test.mjs && node tests/browser-youtube.mjs",
+    "test:browser": "node tests/browser/standalone.cjs && node tests/browser/youtube-fixed-quality.cjs"
+  },
+  "devDependencies": {"playwright": "^1.55.0"}
+}
