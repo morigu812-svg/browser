@@ -1,5 +1,5 @@
 // Standalone browser based on My-Links 49776f9.
-import {requestPublic} from './client.js';
+import {requestPublic, staticOnly} from './client.js';
 
 const $ = id => document.getElementById(id);
 const theme = matchMedia('(prefers-color-scheme: dark)');
@@ -36,6 +36,10 @@ theme.addEventListener('change',applyTheme);
       }
     }catch{
       error.textContent=kind==='query'?'検索キーワードを短くしてください。':'有効なURLを入力してください（例 https://example.com）。';
+      return;
+    }
+    if(staticOnly && (kind==='query'||searchEngine(target))) {
+      location.assign(target.href);
       return;
     }
     if(browseMode.value==='source'){
@@ -98,7 +102,7 @@ theme.addEventListener('change',applyTheme);
     </section>
     <section class="lb-new-page" hidden>
       <h2>Browser</h2>
-      <p>URLを入力するとこの画面から移動します。キーワード検索はBrowser内で開きます。</p>
+      <p>URLを入力するとこの画面から移動します。${staticOnly?'検索結果は検索サイトで開きます。':'キーワード検索はBrowser内で開きます。'}</p>
     </section>
     <section id="sourceGuide" hidden>
       <section id="browseFailure" hidden>
@@ -128,7 +132,7 @@ theme.addEventListener('change',applyTheme);
         <summary>検索・ファイルの使い方と注意点</summary>
       <p>URLを入力するとページが開き、キーワードを入力するとYahoo! JAPANで検索します。「HTMLを見る」で元のコードも確認できます。ログイン情報や認証コードを含むURLは入力しないでください。</p>
       <p class="lb-source-note">このブラウザで設定を保持します。外部通信が発生するため、信頼できるサイトでのみ有効にしてください。表示テーマの一部は同じタブ・同じサイト内で一時的に引き継ぎます。ログイン状態は引き継ぎません。サイト内検索には一部対応しています。ログイン、決済、個人情報の入力は元のサイトで行ってください。</p>
-      <p class="lb-source-note">公開HTTPSページ、Markdown、JSON、ソースコードなどを取得できます。コードファイルは実行せずに表示します。外部CSSはブラウザと取得サーバーで順次取得し、元の順番でページに適用します。画像はブラウザから読み込みます。</p>
+      <p class="lb-source-note">公開HTTPSページ、Markdown、JSON、ソースコードなどを取得できます。コードファイルは実行せずに表示します。${staticOnly?'このサイトからの読み込みが許可されたページとCSSをブラウザで取得します。ほかのページは元のサイトで開けます。':'外部CSSはブラウザと取得サービスで読み込みます。接続できないときは読み込みが許可されたページを直接取得します。'}画像はブラウザから読み込みます。</p>
       <p class="lb-source-note">HTML・テキスト・コード・SafariのWebアーカイブは端末内で読み取ります。</p>
       <details>
         <summary>iPadのSafariで保存する</summary>
@@ -1033,10 +1037,10 @@ theme.addEventListener('change',applyTheme);
     setTimeout(()=>hint.remove(),10000);
   }
   $('sourceGuide').querySelector('[data-site="https://www.youtube.com/"]')?.addEventListener('pointerdown',event=>{
-    if(event.isTrusted&&event.button===0&&runOnFetch.checked&&browseMode.value==='source')connectForYouTube();
+    if(!staticOnly&&event.isTrusted&&event.button===0&&runOnFetch.checked&&browseMode.value==='source')connectForYouTube();
   });
   for(const link of $('sourceGuide').querySelectorAll('[data-site]')){
-    link.onclick=()=>navigateWeb(link.dataset.site,browseStatus);
+    link.onclick=()=>staticOnly?location.assign(link.dataset.site):navigateWeb(link.dataset.site,browseStatus);
   }
   $('browseHome').onclick=()=>{
     rememberScroll();
@@ -1124,11 +1128,14 @@ theme.addEventListener('change',applyTheme);
     readWebsite(target);
   }
   function showAccountPage(url){
+    showExternal(url,'ログインや登録は、ブラウザでサイトを直接開いて行ってください。');
+  }
+  function showExternal(url,message){
     const section=document.createElement('section');
     section.className='lb-site-links';
     const heading=document.createElement('h2'),note=document.createElement('p'),link=document.createElement('a');
     heading.textContent=url.hostname;
-    note.textContent='ログインや登録は、ブラウザでサイトを直接開いて行ってください。';
+    note.textContent=message;
     link.href=url.href;link.target='_self';link.rel='noreferrer noopener';
     link.textContent=url.hostname+' を開く';
     link.addEventListener('click',event=>event.stopPropagation());
@@ -2343,7 +2350,7 @@ theme.addEventListener('change',applyTheme);
       if(tools){
         currentTab.styles??=tools.styleCache();
         styleJob=tools.combineStyles(prepared,address,controller.signal,
-          urls=>requestPublic('css',urls,controller.signal),currentTab.styles).catch(()=>({count:0,partial:true}));
+          staticOnly?null:urls=>requestPublic('css',urls,controller.signal),currentTab.styles).catch(()=>({count:0,partial:true}));
       }else styleJob={count:0,partial:true};
     }
     const metadata=pageTools.preparePage(prepared,address);
@@ -2523,7 +2530,7 @@ theme.addEventListener('change',applyTheme);
       return await requestPublic('html',url.href,signal);
     }catch(error){
       // Do not retry authorization failures, quota responses or HTTP denials.
-      if(signal.aborted||!/サイトに接続できませんでした|取得サーバーがありません|取得先が HTTP 50[0234] |HTMLが空です/.test(error.message))throw error;
+      if(staticOnly||signal.aborted||!/サイトに接続できませんでした|取得サーバーがありません|取得先が HTTP 50[0234] |HTMLが空です/.test(error.message))throw error;
       const {readPublicPage}=await import('./browser-page.js?v=12');
       const result=await readPublicPage(url,signal).catch(()=>null);
       if(result)return result;
@@ -2615,6 +2622,10 @@ theme.addEventListener('change',applyTheme);
     const stale=()=>controller.signal.aborted||currentTab!==tab;
     const tab=currentTab;
     if(stale())return true;
+    if(staticOnly&&route.catalog){
+      showExternal(url,'YouTubeの一覧と検索結果は元のサイトで開けます。');
+      return true;
+    }
     const form=searchForm(url,youtubeSearch);
     form.querySelector('label').textContent='YouTubeで検索';
     const hit=recentCatalog(tab,route.catalog,historyMove);
@@ -2655,6 +2666,7 @@ theme.addEventListener('change',applyTheme);
         if(items.length)rememberCatalog(tab,{catalog:route.catalog,items});
         render(items,false,issue);
       }
+      if(!stale()&&staticOnly)showExternal(url,'YouTubeの一覧と検索結果は元のサイトで開けます。');
       if(activeVisit?.scroll!=null)reader.scrollTop=activeVisit.scroll;
       return true;
     }
@@ -2697,7 +2709,7 @@ theme.addEventListener('change',applyTheme);
       if(stale())return true;
       // A successful HTTP response can contain only the YouTube app shell.
       // Preserve real video results, and never forward account URLs, filters or tokens.
-      if(query&&url.pathname==='/results'&&canSearch&&!items.some(item=>item.id||item.channelCard)){
+      if(!staticOnly&&query&&url.pathname==='/results'&&canSearch&&!items.some(item=>item.id||item.channelCard)){
         searchingWeb();
         try{
           const search=searchAddress(query+' site:youtube.com/watch');
@@ -2714,6 +2726,10 @@ theme.addEventListener('change',applyTheme);
       render(items,fromWeb,issue,source);
       if(items.length)rememberCatalog(tab,{catalog:route.catalog,items,fromWeb,source});
     }
+    if(!stale()&&staticOnly){
+      showExternal(url,'YouTubeの一覧と検索結果は元のサイトで開けます。');
+      return true;
+    }
     if(!stale()&&activeVisit?.scroll!=null)reader.scrollTop=activeVisit.scroll;
     return true;
   }
@@ -2722,7 +2738,7 @@ theme.addEventListener('change',applyTheme);
     const js=currentTab.privateMode?null:siteScripts.get(target.origin);
     const runScript=browseMode.value==='source'&&(js?js==='on':runOnFetch.checked);
     if(target.protocol==='http:')target.protocol='https:';
-    if(runScript&&youtubeHost(target))connectForYouTube();
+    if(runScript&&youtubeHost(target)&&!staticOnly)connectForYouTube();
     if(currentTab.previewTheme?.origin!==target.origin)delete currentTab.previewTheme;
     const displayUrl=target.href;
     target.hash=''; // Never forward fragment data to the server bridge.
@@ -2742,6 +2758,7 @@ theme.addEventListener('change',applyTheme);
     currentTab.title=target.hostname;
     updateTools();
     if(engine){
+      if(staticOnly)return showExternal(new URL(displayUrl),'検索結果は元のサイトで開けます。');
       original.hidden=true;
       original.removeAttribute('href');
       if(!remember&&results&&currentTab.searchPage?.url===target.href){
@@ -2796,7 +2813,8 @@ theme.addEventListener('change',applyTheme);
     }catch(error){
       if(controller.signal.aborted||reading!==controller)return;
       const reason=(error.message||'HTMLを取得できませんでした。').replace(/^(?:Exception|Error):\s*/,'');
-      if(engine)showSearchForm(target,reason);
+      if(engine&&staticOnly)showExternal(new URL(displayUrl),'検索結果は元のサイトで開けます。');
+      else if(engine)showSearchForm(target,reason);
       else if(reason.includes('HTML形式またはテキスト形式')&&/\.(png|jpe?g|webp|gif|avif|apng|bmp|ico)$/i.test(target.pathname)){
         browseStatus.textContent='';
         showImagePage(target,controller);

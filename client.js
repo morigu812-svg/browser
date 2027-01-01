@@ -1,7 +1,33 @@
-// No credentials or persisted identity. The local service accepts only public reads.
+// Raw files are fully static. Only the bundled Node server marks its own HTML.
+const localService = document.documentElement.dataset.reader === 'node';
+export let staticOnly = false;
+const bridge = localService ? null : import('./gas-reader.js').then(async api=>{
+  if (await api.connect()) return api;
+  throw Error('公開ページの取得に接続できません。');
+}).catch(()=>{
+  staticOnly=true;
+  return null;
+});
+
+async function readDirect(value,signal) {
+  const url=new URL(value);
+  const {readPublicPage}=await import('./browser-page.js?v=12');
+  let page;
+  try{page=await readPublicPage(url,signal)}catch(error){
+    if(!(error instanceof TypeError))throw error;
+  }
+  if(signal.aborted)throw new DOMException('中止','AbortError');
+  if(page)return page;
+  throw Error('このページを直接取得できません。「元のサイトを開く」で移動できます。');
+}
+
 export async function requestPublic(kind, value, signal) {
-  if (location.protocol === 'file:' || location.hostname.endsWith('.github.io'))
-    throw Error('取得サーバーがありません。サーバー版で開くか、元のサイトを開いてください。');
+  if (!localService) {
+    const api=await bridge;
+    if(signal.aborted)throw new DOMException('中止','AbortError');
+    if(api)return api.read(kind,value,signal);
+    return kind==='css'?value.map(()=>null):readDirect(value,signal);
+  }
   const controller = new AbortController();
   const cancel = () => controller.abort();
   if (signal.aborted) throw new DOMException('中止', 'AbortError');

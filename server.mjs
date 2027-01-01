@@ -83,7 +83,11 @@ export function createApp(read=readDocument) {
       if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
       const name=path==='/'?'index.html':path.slice(1);
       if(!files.has(name)){res.writeHead(404).end();return}
-      const data=await readFile(new URL(name,import.meta.url));
+      let data=await readFile(new URL(name,import.meta.url));
+      // Only this server implements the local POST endpoint. Raw files stay static.
+      if(name==='index.html'){
+        data=Buffer.from(data.toString('utf8').replace('data-reader="static"','data-reader="node"'));
+      }
       res.writeHead(200,{'Content-Type':types[name.split('.').pop()]+'; charset=utf-8',
         'Content-Length':data.length,'Cache-Control':'no-cache'});
       res.end(data);

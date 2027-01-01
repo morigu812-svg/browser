@@ -158,7 +158,7 @@ export async function combineStyles(doc,page,signal,fetchBatch,cache){
       for(const item of inline.imports)enqueue(item.href);
     }
   }
-  const direct=pool(parallel),viaGas=batchLoader(fetchBatch,signal);
+  const direct=pool(parallel),viaService=fetchBatch&&batchLoader(fetchBatch,signal);
   const requests=new Map(),discovered=new Map();
   const origin=new URL(page).origin;
   async function load(href){
@@ -166,7 +166,7 @@ export async function combineStyles(doc,page,signal,fetchBatch,cache){
     const hit=cache?.get(key);
     if(hit)return hit;
     let row=await direct(()=>signal.aborted?null:download(href,signal));
-    if(!row&&!signal.aborted)row=await viaGas(href);
+    if(!row&&viaService&&!signal.aborted)row=await viaService(href);
     if(signal.aborted)return;
     const valid=typeof row?.css==='string'&&address(row.base,href);
     if(!valid){partial=true;return null;}

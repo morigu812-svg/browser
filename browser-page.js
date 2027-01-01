@@ -697,8 +697,8 @@ export function searchDescriptor(doc,page,base,accept){
   }
 }
 
-// Direct fallback only for an explicit public document whose network fetch
-// failed. Cross-origin opt-in, content type and browser permission still apply.
+// Public document fetch for static hosting and network fallback. Require
+// browser permission and never attach credentials or follow redirects.
 export async function readPublicPage(target,signal){
   if(target.protocol!=='https:'||target.port||target.origin===location.origin||
      target.username||target.password||!/^([a-z0-9-]+\.)+[a-z]{2,63}$/i.test(target.hostname)||
@@ -713,12 +713,14 @@ export async function readPublicPage(target,signal){
       cache:'no-store',redirect:'error',signal:controller.signal});
     const type=response.headers.get('content-type')||'';
     const mime=type.split(';')[0].trim().toLowerCase();
-    if(!response.ok||response.type!=='cors'||!['text/html','application/xhtml+xml','text/plain','application/json','text/markdown'].includes(mime))return;
+    if(!response.ok||response.type!=='cors')return;
+    if(!/^(?:text\/[a-z0-9.+_-]+|application\/(?:[a-z0-9._-]+\+(?:json|xml)|json|xml|(?:x-)?(?:javascript|ecmascript|typescript|yaml|toml|ndjson|python|ruby|php|sh|sql|graphql|httpd-php|tex|latex|markdown|jsonlines))|image\/svg\+xml)$/.test(mime))
+      throw Error('HTML形式またはテキスト形式のページを指定してください。');
     if(!response.body?.getReader)return;
     const stream=response.body.getReader();
     // Buffer only the header, even when the server splits a meta tag across packets.
     const prefix=new Uint8Array(1024);
-    let used=0,decoder;
+    let used=0,total=0,decoder;
     function start(){
       const bytes=prefix.subarray(0,used);
       const header=new TextDecoder('windows-1252').decode(bytes).replace(/<!--[\s\S]*?-->/g,'');
@@ -734,6 +736,8 @@ export async function readPublicPage(target,signal){
     while(true){
       const {value,done}=await stream.read();
       if(done)break;
+      total+=value.byteLength;
+      if(total>12*1024**2)throw Error('取得するファイルが大きすぎます。');
       // Apply the timeout to inactivity, allowing large downloads to finish.
       clearTimeout(timeout);
       timeout=setTimeout(abort,9000);

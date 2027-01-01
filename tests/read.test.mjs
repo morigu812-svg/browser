@@ -69,7 +69,7 @@ test('standalone HTTP, public assets, POST boundary, incomplete CSS and throttli
   const request=(value,from=origin,kind='html')=>fetch(origin+'/api/read',{
     method:'POST',headers:{origin:from,'content-type':'application/json'},body:JSON.stringify({kind,value})});
   const sample='https://example.org/';
-  assert.match(await (await fetch(origin)).text(),/app.js/);
+  assert.match(await (await fetch(origin)).text(),/data-reader="node"/);
   assert.equal((await fetch(origin+'/server.mjs')).status,404);
   assert.equal((await fetch(origin+'/api/read')).status,405);
   assert.equal((await request(sample,'null')).status,403);

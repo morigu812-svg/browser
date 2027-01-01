@@ -296,7 +296,9 @@ const root = path.resolve(__dirname, '../..');
       if (!file.startsWith(root + path.sep)) return route.abort();
       try {
         return route.fulfill({
-          body: fs.readFileSync(file),
+          body: file.endsWith('index.html')
+            ?fs.readFileSync(file,'utf8').replace('data-reader="static"','data-reader="node"')
+            :fs.readFileSync(file),
           contentType: { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' }[path.extname(file)] || 'application/octet-stream'
         });
       } catch {
