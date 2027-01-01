@@ -1,4 +1,5 @@
 // Standalone browser based on My-Links 49776f9.
+import {installDesktop} from './desktop.js';
 import {requestPublic, staticOnly} from './client.js';
 
 const $ = id => document.getElementById(id);
@@ -77,11 +78,11 @@ theme.addEventListener('change',applyTheme);
       <button type="button" id="browsePrev" aria-label="戻る" title="戻る"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/><path d="M15 4 7 12l8 8"/></svg></button>
       <button type="button" id="browseNext" aria-label="進む" title="進む"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/><path d="M15 4 7 12l8 8"/></svg></button>
       <button type="button" id="browseRefresh" aria-label="再読み込み" title="再読み込み"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-.5 6M20 4v6h-6"/></svg></button>
-      <label class="lb-omnibox">
+      <div class="lb-omnibox">
         <svg viewBox="0 0 24 24"><path d="M4 8h3m5 0h8M4 16h8m5 0h3"/><circle cx="9.5" cy="8" r="2.5"/><circle cx="14.5" cy="16" r="2.5"/></svg>
         <input id="browseAddress" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" aria-label="Yahoo! JAPANで検索またはURLを入力" spellcheck="false" placeholder="Yahoo!で検索またはURLを入力" required>
         <span id="browseHost" aria-hidden="true"></span>
-      </label>
+      </div>
       <label class="lb-page-mode" title="表示方法">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h12M3 18h8" stroke-width="2.4"/></svg>
         <select id="browseMode" aria-label="表示方法">
@@ -267,6 +268,7 @@ theme.addEventListener('change',applyTheme);
   function tabIcon(url,html=''){
     const version=++iconVersion,slot=$('browseIcon');
     slot.querySelector('img')?.remove();
+    if(currentTab)delete currentTab.favicon;
     if(!url)return;
     const choices=new Set();
     if(html){
@@ -290,7 +292,7 @@ theme.addEventListener('change',applyTheme);
       if(version!==iconVersion||!src)return;
       const img=new Image(18,18);
       img.alt='';img.referrerPolicy='no-referrer';
-      img.onload=()=>{if(version===iconVersion)slot.append(img);};
+      img.onload=()=>{if(version===iconVersion){slot.append(img);currentTab.favicon=src;}};
       img.onerror=next;
       img.src=src;
     }
@@ -482,13 +484,14 @@ theme.addEventListener('change',applyTheme);
     tabCount.setAttribute('aria-label','タブ一覧（'+tabs.length+'）');
     browsePanel.classList.toggle('lb-private',currentTab.privateMode);
     const active=browsePanel.querySelector('.lb-current-tab');
-    const key=tabs.map(t=>[t===currentTab,t===currentTab?'':titleOf(t)]);
+    const key=tabs.map(t=>[t===currentTab,t.pinned,t===currentTab?null:[titleOf(t),t.favicon]]);
     const stamp=JSON.stringify(key);
     if(strip.dataset.stamp===stamp)return;
     strip.dataset.stamp=stamp;
     strip.replaceChildren();
     for(const t of tabs){
       const el=t===currentTab?active:tool(titleOf(t),()=>switchTab(t),'lb-other-tab');
+      desktop.decorateTab(el,t,t===currentTab);
       strip.append(el);
     }
     active.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -508,7 +511,8 @@ theme.addEventListener('change',applyTheme);
     sheetTitle.textContent=title;
     sheet.replaceChildren();sheet.scrollTop=0;
     if(!shelf.open)shelf.showModal();
-    $('browseDone').focus({preventScroll:true});
+    if(!compact.matches&&shelf.dataset.view==='menu')shelf.focus({preventScroll:true});
+    else $('browseDone').focus({preventScroll:true});
   }
   shelf.addEventListener('cancel',e=>{e.preventDefault();hideSheet();});
   shelf.addEventListener('keydown',e=>e.stopPropagation());
@@ -525,7 +529,9 @@ theme.addEventListener('change',applyTheme);
     if(!currentEntry()?.url&&!reader.hidden&&!reader.querySelector('iframe')){
       currentTab.fileView=Array.from(reader.childNodes);
     }
+    const previousIcon=currentTab.favicon;
     resetReader();
+    if(previousIcon)currentTab.favicon=previousIcon;
     currentTab=next;
     browseMode.value=next.mode||'source';
     $('browseHomeQuery').value=next.homeInput||'';
@@ -608,7 +614,8 @@ theme.addEventListener('change',applyTheme);
     sheet.append(cards);
     for(const tab of tabs){
       const entry=tab.history[tab.position];
-      const item=row(cards,titleOf(tab),entry.url||'Browser',()=>switchTab(tab),()=>{
+      const caption=!compact.matches&&tab.title==='ホーム'?titleOf(tab).replace(/ホーム$/,'新しいタブ'):titleOf(tab);
+      const item=row(cards,caption,entry.url||'Browser',()=>switchTab(tab),()=>{
         closeTab(tab);tabList();
       });
       const host=entry.url?new URL(entry.url).hostname:'';
@@ -626,6 +633,7 @@ theme.addEventListener('change',applyTheme);
       item.querySelector('.lb-tool-name').prepend(tile);
       if(tab===currentTab)item.setAttribute('aria-current','page');
     }
+    if(!compact.matches)sheet.querySelector('input[type=search]').focus();
     sheet.append(node('p','履歴を残さないタブも、接続先や通信経路にはアクセスが記録される場合があります。閉じると復元できません。'));
   }
   function readable(){
@@ -730,6 +738,7 @@ theme.addEventListener('change',applyTheme);
       };
       row(sheet,item.title,item.url,open,()=>{list.splice(list.indexOf(item),1);library(list,title);});
     }
+    desktop.refresh();
     if(!list.length)sheet.append(node('p','項目はありません。'));
     sheet.append(node('p','このページを再読み込みすると消去されます。'));
   }
@@ -771,7 +780,7 @@ theme.addEventListener('change',applyTheme);
       const saved=bookmarks.findIndex(b=>b.url===url);
       add(saved<0?'☆ ブックマークに追加':'★ ブックマークを解除',()=>{
         if(saved<0)bookmarks.unshift(item);else bookmarks.splice(saved,1);
-        pageToolsMenu();
+        desktop.refresh();pageToolsMenu();
       });
       const share=async useShare=>{
         try{
@@ -845,7 +854,7 @@ theme.addEventListener('change',applyTheme);
     }
     const select=node('select');select.setAttribute('aria-label','検索エンジン');
     for(const engine of [yahoo,googleEngine,bingEngine])select.add(new Option(engine.name,engine.name,false,engineChoice===engine.name));
-    select.onchange=()=>{engineChoice=select.value;};
+    select.onchange=()=>{engineChoice=select.value;desktop.refresh();};
     const line=node('label','検索エンジン','lb-scale');line.append(select);
     sheet.append(line,tool('履歴と一時キャッシュを消去',()=>{
       visits.length=closedTabs.length=0;
@@ -859,6 +868,7 @@ theme.addEventListener('change',applyTheme);
       }
       updateTools();hideSheet();browseStatus.textContent='履歴と一時キャッシュを消去しました。';
     }));
+    desktop.styleMenu(grid);
   }
   $('browseTools').onclick=pageToolsMenu;
   $('browseNew').onclick=()=>newTab();
@@ -870,7 +880,7 @@ theme.addEventListener('change',applyTheme);
       e.preventDefault();travel(e.key==='ArrowLeft'?-1:1);return;
     }
     if(!(e.ctrlKey||e.metaKey))return;
-    const commands={t:()=>e.shiftKey?reopenTab():newTab(),w:()=>closeTab(currentTab),
+    const commands={s:!compact.matches&&!actions.hidden?()=>$('saveSource').click():null,t:()=>e.shiftKey?reopenTab():newTab(),w:()=>closeTab(currentTab),
       l:()=>{shrinkDock(false);addressField.focus();addressField.select();},
       d:()=>{pageToolsMenu();Array.from(sheet.querySelectorAll('button')).find(b=>b.textContent.includes('ブックマークに追加'))?.click();},
       h:()=>library(visits,'履歴'),j:()=>library(downloads,'ダウンロード')};
@@ -971,6 +981,7 @@ theme.addEventListener('change',applyTheme);
     if(currentEntry()?.record)currentEntry().record.title=currentTab.title;
     drawTabs();
     label.title=currentTab.title;
+    desktop.refresh();
   }
   // Tabs belong to this page only. Keep its sandbox and
   // navigation stack in memory so reopening does not repeat a request.
@@ -2502,7 +2513,7 @@ theme.addEventListener('change',applyTheme);
     sendFile(name,text);
     if(!currentTab.privateMode){
       downloads.unshift({title:name,url:currentEntry()?.url||currentTab.title,text});
-      downloads.splice(10);
+      downloads.splice(10);desktop.refresh();
     }
   };
   $('clearSource').onclick=()=>{
@@ -2828,4 +2839,11 @@ theme.addEventListener('change',applyTheme);
     navigateWeb(addressField.value,browseStatus);
   });
 
+const desktop=installDesktop({
+  compact,node,tool,menu,bookmarks,tabs,visits,downloads,tabPictures,
+  current:()=>currentTab,engine:()=>engineChoice,entry:currentEntry,
+  canBookmark:url=>url&&!accountPage(new URL(url)),
+  closeBrowser,closeTab,newTab,drawTabs,updateTools,library,showSheet,hideSheet,
+  navigate:url=>navigateWeb(url,browseStatus)
+});
 $('sideBrowsing').click();

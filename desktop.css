@@ -1,0 +1,272 @@
+/* Windows frame. Keep all compact controls under the existing Safari rules. */
+@media(max-width:700px){
+  #browsePanel .pc{display:none!important}
+}
+@media(min-width:701px){
+  html body #browsePanel{
+    --pc-font:"Segoe UI","Yu Gothic UI",Meiryo,Arial,sans-serif;
+    --pc-muted:#474747;--pc-hover:#20212414;--pc-active:#20212427;--pc-tile:#e9eef6;
+    --pc-plus:#d3e3fd;--pc-shadow:0 1px 3px #0002,0 4px 14px #0002;--pc-home:#fff;
+    --pc-search:white;--pc-ink:#202124;--pc-outline:#0b57d0;
+    font-family:var(--pc-font);
+  }
+  html body.night-mode #browsePanel,html body #browsePanel.lb-private.lb-private{
+    --pc-muted:#c4c7c5;--pc-hover:#ffffff18;--pc-active:#ffffff30;--pc-tile:#444746;
+    --pc-plus:#004a77;--pc-home:#202124;--pc-search:#303134;--pc-ink:#e8eaed;
+    --tabs:#202124;--paper:#303134;--surface:#202124;--edge:#525355;
+    --text:#e8eaed;--blue:#a8c7fa;--pc-outline:#a8c7fa;color-scheme:dark;
+  }
+  #browsePanel .lb-tabs,#browsePanel .lb-address-row,#desktopNav,#desktopCustomize,#browsePanel .lb-home-links{
+    user-select:none;-webkit-user-select:none;
+  }
+  #browsePanel .lb-browser-brand,#browsePanel #browseClose span,#browsePanel #browseExpand svg,
+  #browsePanel .lb-omnibox>svg,#browsePanel #browseSubmit span,#browsePanel #browseSubmit svg,
+  #browsePanel #sourceGuide .lb-home-name{display:none}
+  #browsePanel .lb-tabs{height:41px;min-height:41px;padding:5px 0 0 6px;gap:0}
+  #browsePanel .lb-window-actions{gap:0;align-self:flex-start;margin-top:-5px;padding:0}
+  #browsePanel #browseStrip{padding:0 9px;gap:0;flex:0 1 auto;scroll-snap-type:x proximity}
+  #browsePanel #browseStrip :is(.lb-current-tab,.lb-other-tab){
+    flex:0 1 240px;width:240px;max-width:240px;min-width:60px;position:relative;box-sizing:border-box;
+    display:flex;align-items:center;gap:9px;justify-content:flex-start;padding:0 9px 0 12px;
+    font:400 12px/1.3 var(--pc-font);scroll-snap-align:start;container-type:inline-size;
+  }
+  #browsePanel #browseStrip .lb-current-tab{z-index:1;border-radius:11px 11px 0 0!important}
+  #browsePanel #browseStrip :is(.lb-current-tab,.lb-other-tab).pinned{flex:0 0 42px;min-width:42px;padding:0 13px}
+  #browsePanel #browseStrip .pinned :is(#browseTitle,#browseTabClose,.inactive-close,.inactive-title){display:none}
+  #browsePanel #browseStrip .inactive-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  #browsePanel #browseStrip .lb-other-tab:not(:hover):not(:has(+ .lb-current-tab,.lb-other-tab:hover))::after{
+    content:"";position:absolute;right:0;top:7px;bottom:7px;width:1px;background:currentColor;opacity:.32;
+  }
+  #browsePanel .lb-other-tab .inactive-icon,#browsePanel .inactive-icon :is(svg,img){width:16px;height:16px;flex:none;object-fit:contain}
+  #browsePanel .lb-other-tab .inactive-close{display:grid;place-items:center;height:20px;width:20px;border-radius:50%;flex:none}
+  #browsePanel .inactive-close:hover{background:var(--pc-active)}
+  #browsePanel .inactive-close svg{width:16px;height:16px;stroke-width:2.1}
+  #browsePanel .new-tab{background:url("./icon.svg") center / 16px no-repeat;border-radius:50%}
+  #browsePanel .new-tab svg{display:none}
+  #browsePanel #browseStrip .drop-left{border-left:3px solid var(--blue)!important}
+  #browsePanel #browseStrip .drop-right{border-right:3px solid var(--blue)!important}
+  @container(max-width:100px){#browsePanel .lb-other-tab:not(:hover) .inactive-close{display:none}}
+  @container(max-width:58px){
+    #browsePanel .lb-other-tab .inactive-title,#browsePanel #browseTitle{display:none}
+    #browsePanel .lb-other-tab:hover .inactive-icon{display:none}
+  }
+  #browsePanel #browseTabs:before{transform-origin:center;position:absolute;
+    content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg);
+  }
+  #browsePanel #browseNew:before,#browsePanel #browseTabClose:before{position:absolute}
+  #browsePanel #browseNew:before,#browsePanel #browseTabClose:before,#browsePanel #browseClose:before{
+    content:"";width:14px;height:14px;background:linear-gradient(currentColor,currentColor) center/100% 1.6px no-repeat,
+      linear-gradient(currentColor,currentColor) center/1.6px 100% no-repeat;
+  }
+  #browsePanel #browseTabClose:before,#browsePanel #browseClose:before{width:11px;height:11px;transform:rotate(45deg)}
+  #browsePanel #browseClose:before{width:14px;height:14px;background-size:100% 1px,1px 100%}
+  #browsePanel #minimizeWindow svg{width:12px;height:12px;stroke-width:2}
+  #browsePanel #browseExpand:before{content:"";height:8px;width:8px;border:1px solid;border-radius:1px}
+  #browsePanel #browseExpand.restored:before{transform:translate(-1px,1px);box-shadow:2px -2px var(--tabs),3px -3px currentColor}
+  #browsePanel .lb-address-row{
+    height:46px;padding:5px 5px 5px 6px;gap:1px;display:flex;align-items:center;position:relative;
+  }
+  #browsePanel #browseTools{position:static}
+  #browsePanel #browseTools:before{box-shadow:0 -6px,0 6px}
+  #browsePanel .lb-address-row button svg{width:19px;height:19px;stroke-width:2}
+  #browsePanel #desktopProfile svg{width:24px;height:24px}
+  #browsePanel #desktopProfile.private:before{content:"◒";font-size:20px}
+  #browsePanel #desktopProfile.private svg{display:none}
+  #browsePanel #browseOriginal{flex:none}
+  #browsePanel #browseMore svg{display:none}
+  #browsePanel #browseMore:before{content:"‹ ›";letter-spacing:-1px;font:600 19px/1 monospace}
+  html body #browsePanel .lb-omnibox{height:34px;margin:0 5px;padding:0 5px;gap:5px;position:relative}
+  html body #browsePanel #browseAddress{font:400 14px/1.4 var(--pc-font)}
+  #browsePanel .lb-omnibox:focus-within{box-shadow:inset 0 0 0 2px var(--pc-outline)!important}
+  #browsePanel .lb-omnibox:hover:not(:focus-within){background:color-mix(in srgb,var(--surface),var(--text) 4%)!important}
+  #browsePanel .lb-omnibox #desktopStar svg{width:18px;height:18px;background:none;padding:0;stroke-width:1.9}
+  #browsePanel #desktopStar[aria-pressed=true] svg{fill:var(--blue);stroke:var(--blue)}
+  #browsePanel #browseSubmit:before{
+    content:"";width:17px;height:17px;background:currentColor;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M12 12l6 6'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  #browsePanel .has-url #browseSubmit:before{content:"";mask:none;width:14px;height:14px;
+    background:radial-gradient(circle at 4px 4px,var(--paper) 1px,currentColor 1.2px 2.3px,transparent 2.5px),
+    radial-gradient(circle at 10px 10px,var(--paper) 1px,currentColor 1.2px 2.3px,transparent 2.5px),
+    linear-gradient(currentColor,currentColor) center 3.4px/12px 1.2px no-repeat,
+    linear-gradient(currentColor,currentColor) center 9.4px/12px 1.2px no-repeat}
+  #browsePanel .lb-omnibox:has(+ #addressChoices:not([hidden])){z-index:11}
+  #browsePanel #addressChoices{
+    position:absolute;top:40px;left:116px;right:114px;z-index:10;background:var(--paper);
+    box-shadow:var(--pc-shadow);border-radius:0 0 18px 18px;padding:4px 0 10px;
+  }
+  #browsePanel .lb-address-row:has(#browseHome:not([hidden])) #addressChoices{left:151px}
+  #browsePanel #addressChoices :is(span,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #browsePanel #addressChoices small{color:var(--blue);font-size:13px}
+  #browsePanel :is(#desktopSettings,#sourceActions){
+    position:absolute;top:82px;right:50px;width:315px;max-height:calc(100dvh - 100px);z-index:10;box-sizing:border-box;
+    display:flex;flex-flow:column nowrap;gap:8px;padding:16px;overflow:auto;border:0;background:var(--paper)!important;
+    box-shadow:var(--pc-shadow);border-radius:14px!important;
+  }
+  #browsePanel #desktopSettings>*{flex:none}
+  #browsePanel #desktopSettings .lb-page-mode{display:flex;align-items:center;justify-content:space-between}
+  #browsePanel #desktopSettings .lb-page-mode:before{content:"表示方法"}
+  #browsePanel #desktopSettings .lb-run-option{padding:10px;font:400 13px var(--pc-font)}
+  #browsePanel #desktopSettings summary{cursor:pointer;font-size:13px}
+  #browsePanel #desktopSettings p{font-size:13px}
+  html body #browsePanel #sourceActions{right:90px;gap:0;width:228px;padding:6px}
+  html body #browsePanel #sourceActions:not(.is-open){display:none}
+  #browsePanel #browseDismiss{position:absolute;inset:87px 0 0;z-index:7}
+  #browsePanel #browseShelf[data-view=tabs]{inset:40px auto auto 6px}
+  #browsePanel #browseShelf[data-view=menu]{top:79px;right:5px;width:316px;border:0}
+  #browsePanel #browseShelf[data-view=menu] .lb-sheet-title{display:none}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid button[data-shortcut]:before{
+    content:attr(data-shortcut);order:3;margin-left:auto;font-size:12px;color:var(--pc-muted)
+  }
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid button.submenu:not([data-shortcut]):before{content:"›";order:3;margin-left:auto;font-size:18px}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid button:nth-child(2):after{left:-8px;right:-8px}
+  #browsePanel #browseShelf[data-view=menu] .lb-tool-grid button svg{stroke-width:1.8}
+  #browsePanel #browseShelf .profile-face svg{width:60px;height:60px;margin:auto}
+  #browsePanel #browseShelf:has(.profile-face){text-align:center}
+  #browsePanel #browseShelf:has(.shortcut-form){inset:0;margin:auto;height:fit-content}
+  #browsePanel .shortcut-form{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  #browsePanel .shortcut-form :is(label,output){width:100%;font-size:13px}
+  #browsePanel .shortcut-form output{color:#d93025}
+  #browsePanel .app-links,#browsePanel .theme-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+  #browsePanel .app-links a{display:grid;justify-items:center;gap:8px;border-radius:16px;padding:12px 0;text-decoration:none;color:var(--text)}
+  #browsePanel .app-links b{color:white;border-radius:50%;background:#1a73e8;display:grid;place-items:center;width:40px;height:40px;font-size:20px}
+  #browsePanel .app-links a:hover{background:var(--pc-hover)}
+  #browsePanel .app-links a:nth-child(3n+2) b{background:#188038}
+  #browsePanel .app-links a:nth-child(3n+3) b{background:#d93025}
+  /* New tab page */
+  #browsePanel [data-background=mist],#browsePanel [data-theme=mist]{--pc-home:light-dark(#e3efff,#193249)}
+  #browsePanel [data-background=green],#browsePanel [data-theme=green]{--pc-home:light-dark(#e2f2ea,#16352c)}
+  #browsePanel [data-background=pink],#browsePanel [data-theme=pink]{--pc-home:light-dark(#fce8ed,#422832)}
+  #browsePanel [data-background=mountain]{--pc-ink:white}
+  html body #browsePanel #sourceGuide:has(#browseFailure[hidden]){
+    padding:0 16px 12px;gap:0;position:relative;line-height:normal;
+  }
+  html body #browsePanel #sourceGuide:not([data-background=mountain]):has(#browseFailure[hidden]){background:var(--pc-home)!important}
+  #browsePanel #desktopNav{display:flex;align-items:center;align-self:flex-end;height:64px;gap:4px;flex:none}
+  #browsePanel #desktopNav a{font:13px Arial,sans-serif;color:var(--pc-ink)!important;text-decoration:none;margin-right:12px}
+  #browsePanel #desktopNav a:hover{text-decoration:underline}
+  #browsePanel #desktopAccount svg{width:32px;height:32px}
+  #browsePanel #desktopApps svg{width:22px;height:22px}
+  #browsePanel #sourceGuide .lb-home-main{width:min(100%,746px);padding:0;margin:clamp(16px,calc(22vh - 85px),142px) 0 0}
+  #browsePanel #desktopBrand{display:flex;justify-content:center;height:90px;align-items:center;margin:0 0 32px}
+  #browsePanel #desktopBrand svg{height:auto;width:314px;max-width:70%}
+  #browsePanel #sourceGuide[data-background=mountain] #desktopBrand svg path,
+  #browsePanel #sourceGuide[data-background=mountain] #desktopBrand svg circle,
+  .night-mode #browsePanel #desktopBrand svg :is(path,circle),
+  #browsePanel.lb-private #desktopBrand svg :is(path,circle){stroke:#fff}
+  #browsePanel #browseHomeSearch{
+    width:min(100%,746px);height:48px;padding:0 12px 0 8px;box-sizing:border-box;gap:0;margin:0 auto 16px;
+    background:var(--pc-search)!important;box-shadow:0 1px 6px #20212447;outline:none;
+  }
+  #browsePanel #browseHomeSearch:is(:hover,:focus-within){box-shadow:0 1px 8px #20212459}
+  #browsePanel #sourceGuide #browseHomeQuery{
+    background:transparent!important;color:var(--text)!important;font:16px Arial,var(--pc-font)!important;padding:0 5px;color-scheme:inherit;
+  }
+  #browsePanel #browseHomeQuery::placeholder{color:var(--pc-muted)!important;opacity:.88!important}
+  #browsePanel #browseHomeSearch a{display:grid;place-items:center;width:40px;height:40px;flex:none}
+  #browsePanel #browseHomeSearch :is(a,#desktopVoice) svg{width:24px;height:24px}
+  #browsePanel #browseHomeSearch button[type=submit] svg{width:18px;height:18px;stroke-width:2.5}
+  #browsePanel .lb-home-links{gap:0;flex-wrap:wrap;max-width:100%}
+  #browsePanel .lb-home-links b{
+    background:var(--pc-tile);border-radius:50%;box-shadow:none;font-size:22px;width:48px;height:48px;flex:none;
+  }
+  #browsePanel .lb-home-links button span{width:100%;text-align:center;overflow:hidden;text-overflow:ellipsis}
+  #browsePanel .lb-home-links .lb-git svg{width:22px;height:22px}
+  #browsePanel .lb-home-links :is(.lb-git,.lb-wiki,.custom-link b){color:var(--text)}
+  #browsePanel .lb-home-links .lb-tube i{width:24px;height:17px;border-radius:5px}
+  #browsePanel .lb-home-links .lb-tube i:before{border-left-width:7px;border-block-width:4px}
+  #browsePanel #addShortcut b{background:var(--pc-plus);color:var(--text)}
+  #browsePanel #addShortcut svg{width:24px;height:24px}
+  #browsePanel #desktopCustomize{margin:auto 0 4px auto;gap:8px}
+  #browsePanel #desktopCustomize svg{width:16px;height:16px}
+  #browsePanel :is(.lb-tabs,.lb-address-row,#desktopNav) button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+  #browsePanel .lb-window-actions button{height:36px;width:46px;display:grid;place-items:center}
+  #browsePanel #browseStrip button.lb-other-tab{display:flex;flex:0 1 240px;width:240px;max-width:240px;min-width:60px;height:31px;margin:0;align-self:center;overflow:hidden}
+  #browsePanel #browseStrip #browseTabClose,#browsePanel .lb-tabs #browseNew,#browsePanel .lb-tabs #browseTabs{display:grid;place-items:center;padding:0;gap:0}
+  #browsePanel .lb-tabs #browseTabs{position:relative;width:29px;height:29px;margin:0 0 5px}
+  #browsePanel .lb-tabs #browseNew{position:relative;width:28px;height:28px;margin-bottom:3px}
+  #browsePanel #browseStrip #browseTabClose{position:relative;width:20px;height:20px}
+  #browsePanel .lb-address-row button:not(#browseSubmit){width:34px;padding:0;height:34px;display:grid;place-items:center}
+  #browsePanel .lb-address-row button#browseCompact,#browsePanel .lb-address-row #browseMore:disabled{display:none}
+  #browsePanel .lb-address-row #browseSubmit[type=submit]{width:25px;height:25px;padding:0;display:grid;place-items:center;gap:0}
+  #browsePanel .lb-address-row #desktopStar{width:28px;height:28px}
+  #browsePanel .lb-address-row #addressChoices button{display:flex;justify-content:flex-start;width:100%;gap:12px;height:40px;padding:0 14px}
+  #browsePanel #browseShelf[data-view=menu] button,#browsePanel #sourceActions button{min-height:32px}
+  #browsePanel #sourceActions button{width:100%;justify-content:start;padding:0 14px}
+  #browsePanel #desktopNav button{width:40px;height:40px;padding:0}
+  #browsePanel #browseHomeSearch button{width:40px;height:40px;padding:0}
+  #browsePanel #browseHomeSearch button[type=submit]{order:-1}
+  #browsePanel .lb-home-links button{width:112px;height:112px;gap:14px;padding:16px 4px 0;justify-content:flex-start;text-shadow:none}
+  #browsePanel #desktopCustomize{height:32px;padding:0 14px}
+  #browsePanel #desktopCustomize:hover{filter:brightness(.96)}
+  #browsePanel .theme-choices button{height:62px}
+  #browsePanel .theme-choices [aria-pressed=true]{outline:2px solid var(--blue)}
+  @layer desktop{
+    #browsePanel :is(.lb-tabs,.lb-address-row,#desktopNav) button:hover:not(:disabled),#browsePanel #desktopOptions[aria-expanded=true]{background:var(--pc-hover)!important}
+    #browsePanel :is(.lb-tabs,.lb-address-row,#desktopNav) button:active:not(:disabled){background:var(--pc-active)!important}
+    #browsePanel .lb-window-actions button{border-radius:0!important}
+    #browsePanel .lb-tabs #browseClose:hover{background:#c42b1c!important;color:white!important}
+    #browsePanel #browseStrip button.lb-other-tab{box-shadow:none!important;border-radius:9px!important;font:400 12px var(--pc-font)!important}
+    #browsePanel #browseStrip #browseTabClose,#browsePanel .lb-tabs #browseNew,#browsePanel .lb-tabs #browseTabs{border:none!important;font-size:0!important}
+    #browsePanel .lb-tabs #browseTabs{background:var(--surface)!important;border-radius:9px!important}
+    #browsePanel .lb-address-row #browseSubmit[type=submit]{color:var(--pc-muted)!important;background:none!important}
+    #browsePanel .lb-address-row.has-url #browseSubmit[type=submit]{background:var(--paper)!important}
+    #browsePanel .lb-address-row #addressChoices button{border-radius:0!important;font:14px var(--pc-font)!important}
+    #browsePanel #addressChoices button[aria-selected=true]{background:var(--surface)!important;box-shadow:inset 3px 0 var(--blue)!important}
+    #browsePanel #browseShelf[data-view=menu] button,#browsePanel #sourceActions button{font:400 13px var(--pc-font)!important;border-radius:5px!important}
+    #browsePanel #sourceActions button{background:transparent!important;color:var(--text)!important}
+    #browsePanel #sourceActions button:hover{background:var(--pc-hover)!important}
+    #browsePanel #sourceActions #clearSource{color:light-dark(#a50e0e,#f28b82)!important}
+    #browsePanel #desktopNav button{border-radius:50%!important;color:var(--pc-ink)!important}
+    #browsePanel #browseHomeSearch button{background:none!important;color:var(--pc-muted)!important}
+    #browsePanel .lb-home-links button{border-radius:4px!important;color:var(--pc-ink)!important;font:400 13px/18px var(--pc-font)!important}
+    #browsePanel .lb-home-links button:hover{background:var(--pc-hover)!important}
+    #browsePanel #desktopCustomize{background:var(--pc-plus)!important;color:var(--text)!important;box-shadow:0 1px 3px #0003!important;font:500 12px var(--pc-font)!important;border-radius:22px!important}
+    #browsePanel #desktopCustomize:hover{box-shadow:0 2px 5px #0004!important}
+    #browsePanel .theme-choices button{background:var(--pc-home)!important;border:1px solid var(--edge)!important}
+    #browsePanel .theme-choices [data-theme=mountain]{background:linear-gradient(#1e5284,#597a9a,#143553)!important;color:white!important}
+    #browsePanel .shortcut-form button[type=submit]{background:var(--blue)!important;color:var(--paper)!important}
+  }
+}
+@media(min-width:701px) and (max-width:900px){
+  #browsePanel #browseHomeSearch{width:561px;max-width:100%}
+}
+@media(min-width:701px){
+  #browsePanel #browseFindForm{
+    position:absolute;z-index:6;right:45px;top:84px;width:min(490px,80vw);
+    border-radius:0 0 14px 14px;box-shadow:var(--pc-shadow);border:0;
+  }
+  #browsePanel #browseMatches{border-right:1px solid var(--edge);padding-right:10px}
+  #browsePanel #browseFailure svg{width:56px;height:56px;color:var(--pc-muted)}
+  html body #browsePanel #browseFailure h2{font:500 24px/1.4 var(--pc-font)}
+  #browsePanel #browseFailure p{font-size:15px;line-height:1.6}
+  #browsePanel #tabHover,#browsePanel #tabContext{
+    position:absolute;top:41px;width:260px;z-index:13;background:var(--paper);color:var(--text);
+    border:1px solid var(--edge);box-shadow:var(--pc-shadow);border-radius:12px;overflow:hidden;
+    font:13px/1.5 var(--pc-font);padding:12px 0 0;box-sizing:border-box;
+  }
+  #browsePanel #tabHover{pointer-events:none}
+  #browsePanel #tabHover :is(strong,small){display:block;margin:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #browsePanel #tabHover small{color:var(--pc-muted);font-size:12px;margin-bottom:12px}
+  #browsePanel #tabHover canvas{display:block;width:100%;max-height:160px;object-fit:cover;object-position:top;background:var(--pc-home)}
+  #browsePanel #tabContext{width:215px;padding:6px;max-height:95dvh;overflow:auto}
+  #browsePanel #tabContext button{width:100%;justify-content:flex-start;height:32px}
+  #browsePanel #browseShelf[data-view=tabs] #browseSheet input[type=search]{outline:none}
+  #browsePanel #browseShelf[data-view=tabs] #browseSheet input[type=search]:focus{outline:2px solid var(--blue);outline-offset:-2px}
+  #browsePanel #browseShelf[data-view=tabs] .lb-tool-name small{color:var(--pc-muted);opacity:1}
+  #browsePanel #browseShelf[data-view=tabs] .lb-tool-name{grid-template-rows:1fr 1fr;align-items:end}
+  #browsePanel #browseShelf[data-view=tabs] .lb-tool-name small{align-self:start}
+  #browsePanel #browseShelf[data-view=tabs] .lb-site-tile{align-self:center}
+  #browsePanel .lb-tabs button,#browsePanel .lb-address-row button,#browsePanel .lb-home-links button{transition:background-color .12s}
+  #browsePanel #browseShelf[data-view=menu] .lb-scale:has(span){padding:3px 12px}
+  #browsePanel #browseShelf[data-view=menu] .lb-scale:has(span) button{padding:4px 10px;min-height:32px}
+  #browsePanel #browseShelf[data-view=menu] .lb-scale:has(span) button:hover{outline:1px solid var(--edge)}
+  #browsePanel #browseShelf[data-view=menu] .lb-scale:has(span) button+button{margin:0}
+  @layer desktop{
+    #browsePanel #tabContext button{border-radius:6px!important;font:13px var(--pc-font)!important}
+    #browsePanel #browseShelf[data-view=tabs] :is(.lb-tool-name,.lb-tool-x){color:var(--text)!important}
+    #browsePanel #browseFindForm :is(input,select){background:transparent!important}
+    #browsePanel #browseFindForm button{color:var(--pc-muted)!important}
+    #browsePanel #browseShelf[data-view=menu] .lb-scale:has(span) button{background:transparent!important;border-radius:20px!important}
+  }
+}

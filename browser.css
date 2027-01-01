@@ -1,5 +1,5 @@
 /* Keep the browser toolbar independent of the shared glass button theme. */
-@layer lb-browser, linkbase-controls;
+@layer desktop, lb-browser, linkbase-controls;
 @layer lb-browser {
 html body #browsePanel button{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;min-width:0;min-height:0;

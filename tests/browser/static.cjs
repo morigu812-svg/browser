@@ -62,6 +62,7 @@ async function run(browser,connected){
   });
   await page.goto(entry);
   await page.waitForSelector('#browseHomeQuery');
+  if(await page.isVisible('#desktopOptions'))await page.click('#desktopOptions');
   await page.uncheck('#runOnFetch');
   const visit=async value=>{
     await page.fill('#browseAddress',value);
