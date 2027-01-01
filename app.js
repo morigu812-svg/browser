@@ -450,18 +450,25 @@ theme.addEventListener('change',applyTheme);
   const storageNotice=message=>{browseStatus.textContent=message;};
   const visits=createVisitHistory(canStoreURL,storageNotice);
   const tabSession=createTabSession(canStoreURL,siteScripts,storageNotice);
-  let saveTimer;
-  function saveTabs(){
-    clearTimeout(saveTimer);
+  let saveQueued=false,scrollTimer;
+  function saveTabs(captureScroll=false){
+    saveQueued=false;
     if(!currentTab||!tabs.includes(currentTab))return;
-    if(browsePanel.open)rememberScroll();
+    if(captureScroll&&browsePanel.open)rememberScroll();
     tabSession.save(tabs,currentTab,browseMode.value);
   }
   function scheduleSave(){
-    clearTimeout(saveTimer);
-    saveTimer=setTimeout(saveTabs,150);
+    // A browser process may exit without a final pagehide. Finish each
+    // navigation before the next task, batching synchronous UI updates.
+    if(!saveQueued){saveQueued=true;queueMicrotask(saveTabs);}
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveTabs();});
+  function saveScrollSoon(){
+    clearTimeout(scrollTimer);
+    const entry=activeVisit;
+    scrollTimer=setTimeout(()=>{if(entry&&entry===activeVisit)saveTabs(true);},250);
+  }
+  reader.addEventListener('scroll',saveScrollSoon,{passive:true});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveTabs(true);});
   let engineChoice='Yahoo! JAPAN',speech=null;
   const shelf=$('browseShelf'),sheet=$('browseSheet'),sheetTitle=$('browseSheetTitle');
   const strip=$('browseStrip'),tabCount=$('browseTabs');
@@ -1151,7 +1158,8 @@ theme.addEventListener('change',applyTheme);
   $('sideBrowsing').addEventListener('click',()=>{
     if(browsePanel.open)return;
     if(!currentTab){
-      currentTab=tabSession.restore(makeTab)||makeTab();
+      currentTab=tabSession.restore(makeTab,initialTabs)||makeTab();
+      initialTabs=null;
       browseMode.value=currentTab.mode||'source';
       reader.style.zoom=String(currentTab.zoom/100);
       // Background tabs stay unloaded until switchTab selects them.
@@ -2338,7 +2346,7 @@ theme.addEventListener('change',applyTheme);
             return;
           }
           if(data?.type==='scroll'&&Number.isFinite(data.top)){
-            rememberScroll(data.top);
+            rememberScroll(data.top);saveScrollSoon();
             return;
           }
           if(document.activeElement!==frame||navigator.userActivation?.isActive===false)return;
@@ -2419,7 +2427,7 @@ theme.addEventListener('change',applyTheme);
   };
   let resumeAfterHide=false;
   window.addEventListener('pagehide',event=>{
-    saveTabs();
+    saveTabs(true);
     suspendPlayer?.();
     resumeAfterHide=event.persisted&&!!reader.querySelector('.lb-source-runner');
     stopSourceScript();
@@ -2998,4 +3006,8 @@ const mobile=installMobile({
   canBookmark:url=>url&&!accountPage(new URL(url)),
   navigate:url=>navigateWeb(url,browseStatus),newTab,switchTab,tabList,pageToolsMenu,closeBrowser
 });
+let initialTabs;
+$('sideBrowsing').disabled=true;
+initialTabs=await tabSession.prepare();
+$('sideBrowsing').disabled=false;
 $('sideBrowsing').click();

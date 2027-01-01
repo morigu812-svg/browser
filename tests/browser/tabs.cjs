@@ -17,7 +17,7 @@ const {chromium}=require('playwright');
     const base='http://127.0.0.1:'+app.address().port;
     const context=await browser.newContext({viewport:{width:1180,height:820}});
     await context.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
-    const p=await context.newPage();
+    let p=await context.newPage();
     p.setDefaultTimeout(6000);
     p.on('pageerror',e=>errors.push(e.message));
     await p.goto(base);
@@ -76,7 +76,47 @@ const {chromium}=require('playwright');
     await cards.filter({hasText:'Tab /two'}).locator('.lb-tool-name').click();
     await heading('/two');
     await reload('/two',3);
+    const reopen=async()=>{
+      await p.close();
+      p=await context.newPage();
+      p.setDefaultTimeout(6000);
+      p.on('pageerror',e=>errors.push(e.message));
+      requests.length=0;
+      await p.goto(base);
+      await p.waitForSelector('#browsePanel[open]');
+    };
+    await reopen();
+    await heading('/two');
+    assert.equal(await p.textContent('#browseTabs'),'3');
+    assert.deepEqual(requests,['/two']);
+    assert.doesNotMatch(JSON.stringify(await snapshot()),/sensitive|redacted|closed|secret/);
+    // A second window owns its tabs until closed. On the next cold start
+    // both closed windows should come back exactly once.
+    const second=await context.newPage();
+    await second.goto(base);await second.waitForSelector('#browsePanel[open]');
+    assert.equal(await second.inputValue('#browseAddress'),'');
+    await second.fill('#browseAddress','example.org/separate');
+    await second.press('#browseAddress','Enter');
+    await second.waitForSelector('#browseReader h1');
+    await second.close();
+    await reopen();
+    await p.waitForSelector('#browseReader h1');
+    assert.equal(await p.textContent('#browseTabs'),'4');
+    assert.equal(requests.length,1);
+    assert.deepEqual((await snapshot()).tabs.map(t=>t.title).sort(),['Tab /mobile','Tab /next','Tab /separate','Tab /two']);
+    await reopen();
+    await p.waitForSelector('#browseReader h1');
+    assert.equal(await p.textContent('#browseTabs'),'4');
+    await p.setViewportSize({width:1180,height:820});
+    for(let n=0;n<4;n++){
+      await p.click('.lb-current-tab',{button:'right'});
+      await p.getByRole('button',{name:'タブを閉じる',exact:true}).click();
+    }
+    await reopen();
+    assert.equal(await p.textContent('#browseTabs'),'1');
+    assert.equal(await p.inputValue('#browseAddress'),'');
+    assert.deepEqual(requests,[]);
     assert.deepEqual(errors,[]);
-    console.log('PASS reload, lazy restore, pinning, back/forward, scroll, private and closed tabs, mobile and window isolation');
+    console.log('PASS restart, merged windows, reload, lazy restore, pinning, back/forward, scroll, private and closed tabs, mobile and window isolation');
   }finally{await browser.close();app.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,10 +1,33 @@
 // Scoped to the outer browser tab. Never serialize a document, form, file,
 // sandbox, preview image, or a reference to the persistent visits database.
 const key='browser.tabs.v1';
+const windowKey='browser.window.v1';
+const prefix='browser.openTabs.v1.';
+function read(get){
+  try{return JSON.parse(get());}catch{return null;}
+}
+
+// A live window holds its own lock. Closed windows release it automatically,
+// including on process exit. No timeout can mistake a suspended tab for a closed one.
+async function claimWindow(start){
+  if(!navigator.locks?.query)return start(new Set());
+  let release;
+  const lifetime=new Promise(resolve=>{release=resolve;});
+  const hold=name=>navigator.locks.request(name,()=>lifetime).catch(()=>{});
+  try{
+    await navigator.locks.request(prefix+'startup',async()=>{
+      const {held}=await navigator.locks.query();
+      const name=start(new Set(held.map(lock=>lock.name)));
+      hold(name);
+      window.addEventListener('pagehide',release,{once:true});
+    });
+  }catch{start(new Set());}
+}
 const text=(value,limit)=>typeof value==='string'?value.slice(0,limit):'';
 
 export function createTabSession(allowed,siteScripts,notify){
-  let last='',warned=false;
+  let last='',warned=false,slot='';
+  const merged=[];
   function historyItem(entry,restoring){
     const url=entry?.url;
     if(!url||!allowed(url))return {url:''};
@@ -36,9 +59,37 @@ export function createTabSession(allowed,siteScripts,notify){
       selectedAt:Number.isFinite(tab.selectedAt)?tab.selectedAt:0
     };
   }
-  function restore(makeTab){
+  async function prepare(){
     let saved;
-    try{saved=JSON.parse(sessionStorage.getItem(key));}catch{return;}
+    await claimWindow(held=>{
+      // Keep reloads isolated. On a fresh launch, merge only closed windows.
+      let previous;
+      try{previous=sessionStorage.getItem(windowKey);}catch{}
+      const own=previous&&previous.startsWith(prefix)&&!held.has(previous);
+      const local=name=>read(()=>localStorage.getItem(name));
+      const reload=read(()=>sessionStorage.getItem(key));
+      if(own||reload){
+        saved=reload||(own&&local(previous));
+      }else{
+        let names=[];
+        try{names=Object.keys(localStorage).filter(name=>name.startsWith(prefix)&&!held.has(name));}catch{}
+        const closed=names.map(name=>({name,data:local(name)}))
+          .filter(({data})=>Array.isArray(data?.tabs)&&data.tabs.length)
+          .sort((a,b)=>b.data.updated-a.data.updated);
+        if(closed.length){
+          previous=closed[0].name;
+          saved={active:closed[0].data.active,tabs:closed.flatMap(({data})=>data.tabs)};
+          merged.push(...closed.slice(1).map(entry=>entry.name));
+        }
+      }
+      slot=(own||(!reload&&saved))?previous:
+        prefix+Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+      try{sessionStorage.setItem(windowKey,slot);}catch{}
+      return slot;
+    });
+    return saved;
+  }
+  function restore(makeTab,saved){
     if(!Array.isArray(saved?.tabs)||!saved.tabs.length)return;
     let first,selected;
     for(const [index,tab] of saved.tabs.entries()){
@@ -58,21 +109,30 @@ export function createTabSession(allowed,siteScripts,notify){
       active=0;
       for(let i=1;i<regular.length;i++)if(regular[i].selectedAt>regular[active].selectedAt)active=i;
     }
-    // If storage is tight, prioritize open addresses over back/forward history.
+    // Keep a reload copy even when persistent site storage is unavailable.
+    // A single unused start page should not accumulate on every fresh launch.
+    const empty=!regular.length||(regular.length===1&&!regular[0].history[0].url&&
+      regular[0].history.length===1&&!regular[0].group&&!regular[0].pinned&&regular[0].mode!=='same');
     for(const compact of [false,true]){
-      const data=JSON.stringify({active,tabs:regular.map(t=>snapshot(t,false,compact))});
+      const state={active,tabs:regular.map(t=>snapshot(t,false,compact))};
+      const data=JSON.stringify(state);
       if(data===last)return;
+      try{sessionStorage.setItem(key,data);}catch{
+        try{sessionStorage.removeItem(key);}catch{}
+      }
       try{
-        sessionStorage.setItem(key,data);
+        if(empty)localStorage.removeItem(slot);
+        else localStorage.setItem(slot,JSON.stringify({updated:Date.now(),...state}));
+        // Retire old copies only after saving the merged set successfully.
+        while(merged.length)localStorage.removeItem(merged.pop());
         last=data;warned=false;
         return;
       }catch{}
     }
-    // Avoid reopening tabs the user closed if the last save failed.
-    try{sessionStorage.removeItem(key);}catch{}
+    try{localStorage.removeItem(slot);}catch{}
     last='';
     if(!warned)notify('タブを保存できませんでした。ブラウザの保存設定と空き容量を確認してください。');
     warned=true;
   }
-  return {save,restore};
+  return {prepare,save,restore};
 }
