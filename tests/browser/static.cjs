@@ -83,6 +83,19 @@ async function run(browser,connected){
     assert.equal(await page.innerText('#browseTabs'),'2');
     await page.setInputFiles('#sourceFile',{name:'doc.md',mimeType:'text/markdown',buffer:Buffer.from('# 見出し')});
     await page.locator('#browseReader').getByText('見出し',{exact:true}).waitFor();
+    await page.reload();
+    await page.waitForSelector('#sourceGuide');
+    assert.equal(await page.textContent('#browseTabs'),'2');
+    assert.equal(await page.inputValue('#browseAddress'),'');
+    assert.doesNotMatch(await page.evaluate(()=>sessionStorage.getItem('browser.tabs.v1')),/doc\.md|見出し/);
+    assert.equal(requests.length,3);
+    await page.click('.lb-other-tab');
+    await heading.waitFor();
+    await page.reload();
+    await heading.waitFor();
+    assert.equal(await page.inputValue('#browseAddress'),'https://example.org/page');
+    assert.equal(await page.textContent('#browseTabs'),'2');
+    assert.deepEqual(requests.slice(3).map(x=>x.kind),['html','css','html','css']);
   }else{
     await visit('example.org/direct');
     await page.getByRole('heading',{name:'直接取得'}).waitFor();

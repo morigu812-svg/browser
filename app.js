@@ -1,5 +1,6 @@
 // Standalone browser based on My-Links 49776f9.
 import {createVisitHistory} from './visit-history.js';
+import {createTabSession} from './tab-session.js';
 import {installMobile} from './mobile.js';
 import {installDesktop} from './desktop.js';
 import {requestPublic, staticOnly} from './client.js';
@@ -440,12 +441,27 @@ theme.addEventListener('change',applyTheme);
     restoreBookmarks();desktop.refresh();mobile.refresh();
     if(shelf.open&&sheetTitle.textContent==='ブックマーク')library(bookmarks,'ブックマーク');
   });
-  const visits=createVisitHistory(url=>{
+  function canStoreURL(url){
     if(typeof url!=='string'||!webAddress(url,'about:blank'))return false;
     const target=new URL(url);
     // Do not retain account pages or URL credentials in persistent history.
     return !accountPage(target)&&!/(?:^|[?&#])(?:access_token|id_token|refresh_token|password|token|code)=/i.test(target.search+target.hash);
-  },message=>{browseStatus.textContent=message;});
+  }
+  const storageNotice=message=>{browseStatus.textContent=message;};
+  const visits=createVisitHistory(canStoreURL,storageNotice);
+  const tabSession=createTabSession(canStoreURL,siteScripts,storageNotice);
+  let saveTimer;
+  function saveTabs(){
+    clearTimeout(saveTimer);
+    if(!currentTab||!tabs.includes(currentTab))return;
+    if(browsePanel.open)rememberScroll();
+    tabSession.save(tabs,currentTab,browseMode.value);
+  }
+  function scheduleSave(){
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(saveTabs,150);
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveTabs();});
   let engineChoice='Yahoo! JAPAN',speech=null;
   const shelf=$('browseShelf'),sheet=$('browseSheet'),sheetTitle=$('browseSheetTitle');
   const strip=$('browseStrip'),tabCount=$('browseTabs');
@@ -537,6 +553,7 @@ theme.addEventListener('change',applyTheme);
   }
   function drawTabs(){
     if(!currentTab||!tabs.includes(currentTab))return;
+    scheduleSave();
     tabCount.textContent=String(tabs.length);
     tabCount.setAttribute('aria-label','タブ一覧（'+tabs.length+'）');
     browsePanel.classList.toggle('lb-private',currentTab.privateMode);
@@ -936,6 +953,7 @@ theme.addEventListener('change',applyTheme);
           currentTab.zoom=Math.max(50,Math.min(200,value));
           reset.textContent=currentTab.zoom+'%';
           reader.style.zoom=String(currentTab.zoom/100);
+          scheduleSave();
         }
         scale.append(node('span','ページの拡大率'),tool('−',()=>zoom(currentTab.zoom-10)),reset,tool('＋',()=>zoom(currentTab.zoom+10)));
         sheet.append(scale);
@@ -1107,8 +1125,7 @@ theme.addEventListener('change',applyTheme);
     label.title=currentTab.title;
     desktop.refresh();mobile.refresh();
   }
-  // Tabs belong to this page only. Keep its sandbox and
-  // navigation stack in memory so reopening does not repeat a request.
+  // Reopening the dialog in this document can reuse the live reader.
   function hideBrowser(){
     if(ownFullscreen&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
     ownFullscreen=false;
@@ -1134,8 +1151,11 @@ theme.addEventListener('change',applyTheme);
   $('sideBrowsing').addEventListener('click',()=>{
     if(browsePanel.open)return;
     if(!currentTab){
-      currentTab=makeTab();
-      browseMode.value='source';
+      currentTab=tabSession.restore(makeTab)||makeTab();
+      browseMode.value=currentTab.mode||'source';
+      reader.style.zoom=String(currentTab.zoom/100);
+      // Background tabs stay unloaded until switchTab selects them.
+      currentTab.pending=currentEntry().url;
     }
     browsePanel.hidden=false;browsePanel.showModal();fitBrowser();updateTools();
     if(!navigator.connection?.saveData)loadYouTube().catch(()=>{});
@@ -2399,6 +2419,7 @@ theme.addEventListener('change',applyTheme);
   };
   let resumeAfterHide=false;
   window.addEventListener('pagehide',event=>{
+    saveTabs();
     suspendPlayer?.();
     resumeAfterHide=event.persisted&&!!reader.querySelector('.lb-source-runner');
     stopSourceScript();

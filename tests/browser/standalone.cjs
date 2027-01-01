@@ -1740,15 +1740,15 @@ const root = path.resolve(__dirname, '../..');
     assert.equal(await page.textContent('#browseReader pre'),'<html><body>テスト</body></html>');
     await action('#clearSource');
 
-    // Reload resets parked tabs and does not prompt for a login.
+    // Reload restores the parked page without a login or a new visit.
     await openLive('features');
     await page.click('#browseClose');
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForSelector('#browsePanel[open]');
-    assert.ok(await page.isHidden('#browseReader'));
-    assert.equal(await page.locator('.lb-source-runner').count(),0);
-    assert.equal(await page.inputValue('#browseAddress'),'');
-    assert.ok(await page.isDisabled('#browsePrev'));
+    await waitAddress('features');
+    await page.waitForSelector('.lb-source-runner:not([inert])');
+    assert.ok(await page.isVisible('#browseReader'));
+    assert.ok(await page.isEnabled('#browsePrev'));
     await choose('broken.webarchive',archive.subarray(0,50));
     await page.getByText(/Webアーカイブを読み取れません/).waitFor();
     assert.equal(unexpected,0);

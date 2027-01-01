@@ -47,7 +47,7 @@ export function installDesktop(api){
     api.showSheet('プロフィール');
     const face=node('div',null,'profile-face');face.innerHTML=user;
     sheet.append(face,node('h3',current().privateMode?'履歴を残さないタブ':'このブラウザ'),
-      node('p','ログイン不要で利用できます。通常タブの閲覧履歴は最新100件までこのブラウザに保存されます。再読み込みするとタブは閉じます。'),
+      node('p','ログイン不要で利用できます。通常タブの閲覧履歴は最新100件までこのブラウザに保存されます。再読み込みすると通常タブを復元します。'),
       tool('履歴を残さないタブを開く',()=>api.newTab(true)),tool('ブラウザをカスタマイズ',customize));
   }
   const bookmark=button('desktopStar','ブックマークに追加',star,()=>{

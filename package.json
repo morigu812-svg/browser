@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test tests/read.test.mjs && node tests/browser-youtube.mjs",
-    "test:browser": "node tests/browser/static.cjs && node tests/browser/desktop.cjs && node tests/browser/mobile.cjs && node tests/browser/history.cjs && node tests/browser/saved-items.cjs && node tests/browser/standalone.cjs && node tests/browser/youtube-fixed-quality.cjs"
+    "test:browser": "node tests/browser/static.cjs && node tests/browser/desktop.cjs && node tests/browser/mobile.cjs && node tests/browser/history.cjs && node tests/browser/saved-items.cjs && node tests/browser/tabs.cjs && node tests/browser/standalone.cjs && node tests/browser/youtube-fixed-quality.cjs"
   },
   "devDependencies": {"playwright": "^1.55.0"}
 }

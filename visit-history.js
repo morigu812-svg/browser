@@ -1,5 +1,5 @@
-// Only navigation metadata goes into this origin's database. Tabs, document
-// snapshots, form values and the back/forward stack stay in memory.
+// Only navigation metadata goes into this origin's visits database.
+// Open tabs and back/forward entries have separate session storage.
 export function createVisitHistory(allowed,notify){
   const limit=100;
   const recent=[],temporary=[];
