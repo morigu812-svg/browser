@@ -62,28 +62,37 @@ export function createTabSession(allowed,siteScripts,notify){
   async function prepare(){
     let saved;
     await claimWindow(held=>{
-      // Keep reloads isolated. On a fresh launch, merge only closed windows.
+      // sessionStorage survives leaving the app and returning in the same
+      // outer tab. Only a reload/history traversal should prefer that copy.
       let previous;
       try{previous=sessionStorage.getItem(windowKey);}catch{}
       const own=previous&&previous.startsWith(prefix)&&!held.has(previous);
       const local=name=>read(()=>localStorage.getItem(name));
-      const reload=read(()=>sessionStorage.getItem(key));
-      if(own||reload){
-        saved=reload||(own&&local(previous));
+      const session=held.has(previous)?null:read(()=>sessionStorage.getItem(key));
+      const navigation=performance.getEntriesByType('navigation')[0]?.type;
+      const resume=navigation==='reload'||navigation==='back_forward';
+      if(own)slot=previous;
+      if(resume&&(own||session)){
+        saved=session||local(previous);
       }else{
         let names=[];
-        try{names=Object.keys(localStorage).filter(name=>name.startsWith(prefix)&&!held.has(name));}catch{}
+        try{names=Object.keys(localStorage).filter(name=>name.startsWith(prefix)&&!held.has(name));}
+        catch{saved=session;}
         const closed=names.map(name=>({name,data:local(name)}))
           .filter(({data})=>Array.isArray(data?.tabs)&&data.tabs.length)
           .sort((a,b)=>b.data.updated-a.data.updated);
         if(closed.length){
-          previous=closed[0].name;
+          // Reuse a saved slot and include each window once, even if this tab
+          // also has an older copy of that window in sessionStorage.
+          slot=closed[0].name;
           saved={active:closed[0].data.active,tabs:closed.flatMap(({data})=>data.tabs)};
           merged.push(...closed.slice(1).map(entry=>entry.name));
         }
       }
-      slot=(own||(!reload&&saved))?previous:
-        prefix+Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+      // Old versions only stored a session copy. For newer versions an
+      // absent slot may already have been merged into a live window.
+      if(!previous&&!saved)saved=session;
+      slot||=prefix+Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
       try{sessionStorage.setItem(windowKey,slot);}catch{}
       return slot;
     });
@@ -129,7 +138,8 @@ export function createTabSession(allowed,siteScripts,notify){
         return;
       }catch{}
     }
-    try{localStorage.removeItem(slot);}catch{}
+    // A failed merge must not discard any of the original windows.
+    if(!merged.length)try{localStorage.removeItem(slot);}catch{}
     last='';
     if(!warned)notify('タブを保存できませんでした。ブラウザの保存設定と空き容量を確認してください。');
     warned=true;
