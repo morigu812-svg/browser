@@ -1,5 +1,5 @@
 // Keep remote scripts out of the admin document. Public lists are read as JSON, never as executable markup.
-import {recordPlayback} from './youtube-history.js';
+import {recordPlayback,lastWatch} from './youtube-history.js';
 const site='https://www.youtube.com';
 const videoId=id=>typeof id==='string'&&/^[\w-]{11}$/.test(id);
 const playlistId=id=>typeof id==='string'&&/^[\w-]{2,128}$/.test(id);
@@ -43,6 +43,14 @@ export function youtubeRoute(url){
     return {catalog:site+path};
   }
   return {};
+}
+
+// One-time fallback for pre-resume tabs. Explicit time links take priority.
+export async function previousPosition(route){
+  if(!route.id||new URL(route.frame).searchParams.has('start'))return null;
+  const old=await lastWatch(route.id).catch(()=>null);
+  if(!old||!Number.isFinite(old.position)||old.position<1||old.length>0&&old.position>=old.length)return null;
+  return {id:route.id,position:Math.floor(old.position)};
 }
 
 function initialData(html){
@@ -654,6 +662,18 @@ function watchPage(body,route,runScript,signal,items,url,files,extra){
   }else body.classList.add('solo');
   // Files selected by the viewer stay with this browser tab, never in storage or GAS.
   const id=route.id;
+  const clip=new URL(route.frame).searchParams;
+  const endAt=Number(clip.get('end'))||0;
+  let resumeAt=extra?.resume?.id===id?extra.resume.position:0;
+  if(endAt&&resumeAt>=endAt)resumeAt=0;
+  function checkpoint(time,length,ended){
+    if(!extra?.savePosition||!id||signal.aborted||!Number.isFinite(time)||time<0)return;
+    const finished=ended||(endAt&&time>=endAt)||(length>0&&time>=length);
+    const next=finished?0:Math.floor(time);
+    if(next===resumeAt)return;
+    resumeAt=next;
+    extra.savePosition(id,next);
+  }
   const source=element('div'),choose=element('input'),attach=element('button','端末のMP4を選ぶ');
   const remove=element('button','動画のMP4に戻す'),note=element('span');
   const mode=element('select');
@@ -711,6 +731,7 @@ function watchPage(body,route,runScript,signal,items,url,files,extra){
   async function stream(position,resume=false,muted=false){
     if(signal.aborted)return;
     playRequested=resume;
+    if(position==null&&resumeAt)position=resumeAt;
     disconnect(true);
     session=new AbortController();
     const active=session.signal,quality=mode.value;
@@ -977,8 +998,8 @@ function watchPage(body,route,runScript,signal,items,url,files,extra){
       if(route.short){
         params.set('mute','0');params.set('loop','1');params.set('playlist',id);
       }
-      const initial=new URL(route.frame).searchParams;
-      for(const key of ['start','end'])if(initial.has(key))params.set(key,initial.get(key));
+      for(const key of ['start','end'])if(clip.has(key))params.set(key,clip.get(key));
+      if(resumeAt)params.set('start',String(resumeAt));
       const frame=element('iframe');
       frame.title=item?.title||'YouTube Education';
       frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
@@ -987,7 +1008,7 @@ function watchPage(body,route,runScript,signal,items,url,files,extra){
       params.set('enablejsapi','1');
       const widget='lb'+Date.now();
       params.set('widgetid',widget);
-      let playing=false,duration=0,position=0,timer;
+      let playing=false,played=false,duration=0,position=0,timer;
       function listen(){
         frame.contentWindow?.postMessage(JSON.stringify({event:'listening',id:widget,channel:'widget'}),target.origin);
       }
@@ -1009,6 +1030,12 @@ function watchPage(body,route,runScript,signal,items,url,files,extra){
           if(Number.isFinite(info.currentTime))position=info.currentTime;
           if(Number.isFinite(info.playerState))playing=info.playerState===1;
           if(playing)clearInterval(timer);
+          // The iframe sends zero while cueing, before it applies 'start'.
+          if(playing&&position>0)played=true;
+          if(info.playerState===0){played=false;checkpoint(position,duration,true);}
+          else if(Number.isFinite(info.currentTime)&&(played||position>0&&info.playerState===2)){
+            checkpoint(position,duration,false);
+          }
           if(route.short&&playing&&position>0)extra?.seen?.mark(id);
           extra?.recordTime?.(position,duration,playing,info.playerState===0,info.videoData);
         },{signal:active});
@@ -1089,9 +1116,8 @@ function watchPage(body,route,runScript,signal,items,url,files,extra){
   }
   function playMedia({tracks,backupFor,hd,canReplace,active,url,local=false,failed,position,audioUrl,pair,resume,muted,intent,onReady}){
     const video=tracks?.video||element('video'),audio=audioUrl?tracks.audio:null;
-    const params=new URL(route.frame).searchParams;
-    const start=position??(Number(params.get('start'))||0);
-    const end=Number(params.get('end'))||0;
+    const start=position??(Number(clip.get('start'))||0);
+    const end=endAt;
     video.loop=false;video.playsInline=true;video.controls=true;video.preload=resume&&!local&&!navigator.connection?.saveData?'auto':'metadata';
     if(route.short&&!local){
       video.poster='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';
@@ -1147,6 +1173,17 @@ function watchPage(body,route,runScript,signal,items,url,files,extra){
       if(hd&&doubled(video.duration,expected))return expected;
       return video.duration;
     };
+    if(!local&&extra?.savePosition){
+      // Sample the actual MP4 clock, including seeks made while paused.
+      const remember=event=>{
+        if(active.aborted||video.seeking||video.readyState<1)return;
+        const ended=video.ended||audio?.ended;
+        if(!ended&&video.currentTime===0&&event.type!=='seeked')return;
+        checkpoint(video.currentTime,playLength(),ended);
+      };
+      for(const type of ['timeupdate','seeked','pause','ended'])video.addEventListener(type,remember,{signal:active});
+      audio?.addEventListener('ended',remember,{signal:active});
+    }
     const stopWatch=()=>{clearInterval(timeout);timeout=null};
     // Only advancing playback counts. A healthy audio download cannot keep a
     // stalled video alive, and an internal pause may be waiting for audio.

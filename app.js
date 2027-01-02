@@ -2755,7 +2755,7 @@ theme.addEventListener('change',applyTheme);
   }
   const youtubeSearch={name:'YouTube',key:'search_query',url:'https://www.youtube.com/results'};
   const youtubeHost=url=>/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(url.hostname);
-  const loadYouTube=()=>import('./browser-youtube.js?v=38');
+  const loadYouTube=()=>import('./browser-youtube.js?v=39');
   function rememberCatalog(tab,result){
     const pages=tab.ytPages??=new Map();
     pages.delete(result.catalog);
@@ -2781,12 +2781,22 @@ theme.addEventListener('change',applyTheme);
     return job;
   }
   async function showYouTube(url,controller,runScript,historyMove,playOnOpen=false){
-    const {youtubeRoute,youtubeView,youtubeItems,youtubeWebItems,youtubeCollection,shortMemory}=await loadYouTube();
-    const route=youtubeRoute(url);
+    const {youtubeRoute,youtubeView,youtubeItems,youtubeWebItems,youtubeCollection,shortMemory,previousPosition}=await loadYouTube();
+    let route=youtubeRoute(url);
     if(!route)return false;
     const stale=()=>controller.signal.aborted||currentTab!==tab;
-    const tab=currentTab;
+    const tab=currentTab,visit=currentEntry();
     if(stale())return true;
+    if(!tab.privateMode&&visit.youtube==='legacy'&&route.id){
+      const previous=await previousPosition(route);
+      if(stale()||visit!==currentEntry())return true;
+      visit.youtube=previous;
+    }
+    // /shorts/ has no ID. Resume the actual reel before requesting a new feed.
+    if(route.feed&&historyMove&&visit.youtube?.id){
+      url=new URL('https://www.youtube.com/shorts/'+visit.youtube.id);
+      route=youtubeRoute(url);
+    }
     if(staticOnly&&route.catalog){
       showExternal(url,'YouTubeの一覧と検索結果は元のサイトで開けます。');
       return true;
@@ -2805,6 +2815,12 @@ theme.addEventListener('change',applyTheme);
       },
       library:tab.privateMode?(tab.privateLibrary??={}):videoLibrary,
       notify:message=>{browseStatus.textContent=message;},
+      resume:tab.privateMode?null:visit.youtube,
+      savePosition:tab.privateMode?null:(id,position)=>{
+        if(stale()||currentEntry()!==visit)return;
+        visit.youtube=position>0?{id,position}:null;
+        scheduleSave();
+      },
       playOnOpen,privateMode:tab.privateMode, tab:tab.videoTools??={},
       go:target=>{if(!stale()&&currentTab===tab&&youtubeRoute(target))readWebsite(target)}
     };

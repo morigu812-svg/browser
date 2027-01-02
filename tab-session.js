@@ -33,7 +33,17 @@ export function createTabSession(allowed,siteScripts,notify){
     if(!url||!allowed(url))return {url:''};
     const item={url};
     if(Number.isFinite(entry.scroll)&&entry.scroll>=0)item.scroll=entry.scroll;
-    const origin=new URL(url).origin;
+    const {origin,hostname}=new URL(url);
+    if(/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(hostname)){
+      // Only an old, already visited entry can inherit a position from history.
+      // A fresh or finished video explicitly stores null.
+      const saved=entry.youtube;
+      if(saved==='legacy'||(restoring&&!entry.unvisited&&!Object.hasOwn(entry,'youtube')))item.youtube='legacy';
+      else if(typeof saved?.id==='string'&&/^[\w-]{11}$/.test(saved.id)&&
+        Number.isSafeInteger(saved.position)&&saved.position>0){
+        item.youtube={id:saved.id,position:saved.position};
+      }else item.youtube=null;
+    }
     if(restoring){
       // Each document is loaded afresh. A visited tab must not add another
       // visit just because it was selected after a reload.
