@@ -1319,8 +1319,10 @@ theme.addEventListener('change',applyTheme);
     if(!link||!webAddress(link.href,'about:blank'))return;
     event.preventDefault();
     const target=new URL(link.href);
+    const videoCard=link.closest('.lb-youtube .lb-yt-card')&&youtubeHost(target)&&
+      (target.pathname==='/watch'||target.pathname.startsWith('/shorts/'));
     if(event.isTrusted&&(event.ctrlKey||event.metaKey||event.shiftKey)){
-      openLinkTab(target,event);
+      openLinkTab(target,event,videoCard?'latest':undefined);
       return;
     }
     const root=reader.firstElementChild?.dataset.sourceBase;
@@ -1330,8 +1332,8 @@ theme.addEventListener('change',applyTheme);
     }
     const fromResults=!!link.closest('.lb-web-results');
     if(fromResults&&currentTab.searchPage)currentTab.searchPage.top=reader.scrollTop;
-    if(event.isTrusted&&link.closest('.lb-youtube .lb-yt-card')&&youtubeHost(target)&&target.pathname==='/watch'){
-      readWebsite(target,true,true);
+    if(videoCard){
+      readWebsite(target,true,event.isTrusted&&target.pathname==='/watch','latest');
       return;
     }
     openPageLink(target,root||activeVisit?.url,event.isTrusted);
@@ -2759,7 +2761,7 @@ theme.addEventListener('change',applyTheme);
   }
   const youtubeSearch={name:'YouTube',key:'search_query',url:'https://www.youtube.com/results'};
   const youtubeHost=url=>/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(url.hostname);
-  const loadYouTube=()=>import('./browser-youtube.js?v=40');
+  const loadYouTube=()=>import('./browser-youtube.js?v=41');
   function rememberCatalog(tab,result){
     const pages=tab.ytPages??=new Map();
     pages.delete(result.catalog);
@@ -2791,10 +2793,13 @@ theme.addEventListener('change',applyTheme);
     const stale=()=>controller.signal.aborted||currentTab!==tab;
     const tab=currentTab,visit=currentEntry();
     if(stale())return true;
-    if(!tab.privateMode&&visit.youtube==='legacy'&&route.id){
+    // Resolve once per selection. Back/forward and tab restore then keep
+    // this visit's own progress, even if another tab plays the same video.
+    if(!tab.privateMode&&visit.youtube==='latest'&&route.id){
       const previous=await previousPosition(route);
       if(stale()||visit!==currentEntry())return true;
       visit.youtube=previous;
+      scheduleSave();
     }
     // /shorts/ has no ID. Resume the actual reel before requesting a new feed.
     if(route.feed&&historyMove&&visit.youtube?.id){

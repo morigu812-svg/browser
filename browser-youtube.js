@@ -45,7 +45,7 @@ export function youtubeRoute(url){
   return {};
 }
 
-// One-time fallback for pre-resume tabs. Explicit time links take priority.
+// Resolve only the chosen video. Explicit time links take priority.
 export async function previousPosition(route){
   if(!route.id||new URL(route.frame).searchParams.has('start'))return null;
   const old=await lastWatch(route.id).catch(()=>null);
@@ -1441,7 +1441,7 @@ export function youtubeView(url,route,form,runScript,signal,items=[],files=new M
       if(!ok||!payload||payload.error)throw Error();
       return payload;
     };
-    import('./browser-youtube-tools.js?v=5').then(({mount})=>{
+    import('./browser-youtube-tools.js?v=6').then(({mount})=>{
       if(!signal.aborted)mount({view,body,form,url,route,signal,extra});
     }).catch(()=>{if(route.libraryPage&&!signal.aborted)body.append(element('p','一覧を読み込めませんでした。'))});
   }

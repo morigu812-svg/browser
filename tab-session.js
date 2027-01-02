@@ -35,10 +35,10 @@ export function createTabSession(allowed,siteScripts,notify){
     if(Number.isFinite(entry.scroll)&&entry.scroll>=0)item.scroll=entry.scroll;
     const {origin,hostname}=new URL(url);
     if(/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(hostname)){
-      // Only an old, already visited entry can inherit a position from history.
-      // A fresh or finished video explicitly stores null.
+      // Unopened video cards and pre-resume visits need a one-time lookup.
+      // An explicit null means start at the beginning, including after completion.
       const saved=entry.youtube;
-      if(saved==='legacy'||(restoring&&!entry.unvisited&&!Object.hasOwn(entry,'youtube')))item.youtube='legacy';
+      if(saved==='latest'||saved==='legacy'||(restoring&&!entry.unvisited&&!Object.hasOwn(entry,'youtube')))item.youtube='latest';
       else if(typeof saved?.id==='string'&&/^[\w-]{11}$/.test(saved.id)&&
         Number.isSafeInteger(saved.position)&&saved.position>0){
         item.youtube={id:saved.id,position:saved.position};

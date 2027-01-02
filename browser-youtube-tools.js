@@ -176,7 +176,7 @@ export function mount({view,body,form,url,route,signal,extra}){
     }));
     for(const v of list){
       const resume=historical?watchStart(v):undefined;
-      const title=btn(v.title,()=>play(v,list,historical,resume));title.className='ytx-title';
+      const title=btn(v.title,()=>play(v,list,historical,historical?resume:'latest'));title.className='ytx-title';
       const progress=resume?stamp(resume.position)+' から再開':historical&&v.length>0&&v.position>=v.length?'視聴済み':'';
       title.append(el('small',[progress,v.author,v.duration,v.meta].filter(Boolean).join(' ・ ')));
       const img=el('img');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.src='https://i.ytimg.com/vi/'+v.id+'/default.jpg';
@@ -688,7 +688,7 @@ export function mount({view,body,form,url,route,signal,extra}){
       link.onclick=e=>{
         if(e.altKey)return;
         e.stopPropagation();e.preventDefault();
-        const resume=historical||!length||h?.position<length-2?watchStart(h):null;
+        const resume=historical?watchStart(v):'latest';
         if(e.isTrusted&&(e.ctrlKey||e.metaKey||e.shiftKey))go(new URL(link.href),resume,e);
         else play(v,queue,true,resume);
       };

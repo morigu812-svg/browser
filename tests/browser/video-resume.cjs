@@ -9,10 +9,15 @@ const os=require('node:os');
 (async()=>{
   const {createApp}=await import('../../server.mjs');
   const id='video000001',short='short000001';
+  const reel={shortsLockupViewModel:{
+    accessibilityText:'テスト動画',onTap:{innertubeCommand:{watchEndpoint:{videoId:short}}}
+  }};
+  const fresh='fresh000001';
+  const catalog=[{videoRenderer:{videoId:id,title:{simpleText:'Resume me'},ownerText:{runs:[
+    {text:'Channel',navigationEndpoint:{browseEndpoint:{browseId:'UCabcdefghijklmnopqrstuv'}}}
+  ]}}},{videoRenderer:{videoId:fresh,title:{simpleText:'Unwatched'}}},reel];
   const app=createApp(async url=>({base:url,host:'www.youtube.com',mime:'text/html',
-    html:'var ytInitialData = '+JSON.stringify({contents:[{shortsLockupViewModel:{
-      accessibilityText:'テスト動画',onTap:{innertubeCommand:{watchEndpoint:{videoId:short}}}
-    }}]})}));
+    html:'var ytInitialData = '+JSON.stringify({contents:new URL(url).pathname==='/shorts/'?[reel]:catalog})}));
   const dir=await mkdtemp(path.join(os.tmpdir(),'browser-video-'));
   const errors=[];
   let context,p;
@@ -66,6 +71,8 @@ const os=require('node:os');
       await p.fill('#browseAddress','www.youtube.com/'+path);await p.press('#browseAddress','Enter');
     };
     const frame=()=>p.locator('.lb-yt-player iframe');
+    const search=()=>visit('results?search_query=resume');
+    const card=name=>p.locator('.lb-yt-grid strong',{hasText:name});
     const checkStart=async(seconds,videoId=id)=>{
       const url=new URL(await frame().getAttribute('src'));
       assert.equal(url.pathname,'/embed/'+videoId);
@@ -88,7 +95,7 @@ const os=require('node:os');
     await visit('watch?v='+id);await checkStart(0);
     await send(43.5,1);await send(47,2);await saved(47);
     await p.click('#browseTools');await p.click('#desktopPrivate');
-    await visit('watch?v='+id);await checkStart(0);
+    await search();await card('Resume me').click();await checkStart(0);
     await send(78,1);
     await context.close();context=null;
     await start(1180);
@@ -151,8 +158,31 @@ const os=require('node:os');
     await checkStart(12);
     assert.equal(await p.inputValue('#browseAddress'),'https://www.youtube.com/watch?v='+id);
     await p.reload();await checkStart(12);
+    // The selected history row above must not replace the newest actual play.
+    await send(30,1);await send(38.8,2);await saved(38);
+    await search();await card('Resume me').click();await checkStart(38);
+    await saved(38);
+    await card('Unwatched').click();await checkStart(0,fresh);
+    await p.locator('.lb-yt-grid a[href$="'+id+'"] .lb-yt-thumb').click();
+    await checkStart(38);
+    const suggested=await mp4();
+    const seconds=await suggested.evaluate(v=>{v.pause();return v.currentTime;});
+    assert.ok(seconds>=38&&seconds<41,'Recommended MP4 started at '+seconds);
+    await suggested.evaluate(v=>{v.currentTime=59.5});
+    await saved(59);
+    await visit('');await card('Resume me').click({modifiers:['Shift']});await checkStart(59);
+    await send(60,1);await send(90,0);await saved(0);
+    await search();await card('Resume me').click();await checkStart(0);
+    await search();await card('テスト動画').click();await checkStart(9,short);
+    // A background card may still be unopened when the outer window closes.
+    await search();await card('テスト動画').click({modifiers:['Control']});
+    await context.close();context=null;
+    await start(1180);
+    await card('Resume me').waitFor();
+    await p.locator('.lb-other-tab').last().click();
+    await checkStart(9,short);
     assert.deepEqual(errors,[]);
-    console.log('PASS YouTube resume from tabs, history, library and new tab, restart, pause, MP4 seek, end, timestamp, privacy and Shorts');
+    console.log('PASS YouTube resume from search, recommendations, home, tabs, history, library, MP4, privacy and Shorts');
   }finally{
     if(context)await context.close();
     app.close();await rm(dir,{recursive:true,force:true,maxRetries:3});
