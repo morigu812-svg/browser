@@ -1,5 +1,5 @@
 // Optional tools for the Browser player. No remote HTML or persistent account state.
-import {videoInfo,readWatches,lastWatch,removeWatch,clearWatches} from './youtube-history.js';
+import {videoInfo,readWatches,lastWatch,removeWatch,clearWatches,watchStart} from './youtube-history.js?v=2';
 const root='https://www.youtube.com';
 const videoId=id=>typeof id==='string'&&/^[\w-]{11}$/.test(id);
 const channelId=id=>typeof id==='string'&&/^UC[\w-]{22}$/.test(id);
@@ -151,13 +151,12 @@ export function mount({view,body,form,url,route,signal,extra}){
     box.append(line(head,btn('閉じる',close)));box.scrollTop=0;
   }
   function query(q){input.value=q;form.requestSubmit()}
-  function play(v,queue,auto=false,at=0){
+  function play(v,queue,auto=false,resume){
     if(!v||signal.aborted)return;
     if(queue)tab.queue=videos(queue);
     tab.pending={...v,play:auto};
     const target=new URL(root+(v.short?'/shorts/':'/watch?v=')+v.id);
-    if(at>0)target.searchParams.set('t',Math.floor(at));
-    go(target);
+    go(target,resume);
   }
   function sequence(){
     const queue=tab.queue?.some(x=>x.id===current?.id)?tab.queue:items;
@@ -169,16 +168,17 @@ export function mount({view,body,form,url,route,signal,extra}){
     if(!next)return say(step>0?'最後の動画です。':'最初の動画です。');
     play(next,list,automatic);
   }
-  function all(list){
-    if(!list.length)return;
-    box.append(btn('すべて再生',()=>{tab.continuous=true;play(list[0],list,true)}));
-  }
-  function rows(list,actions=()=>[]){
+  function rows(list,actions=()=>[],historical=false){
     if(!list.length){box.append(el('small','動画はありません。'));return}
-    all(list);
+    box.append(btn('すべて再生',()=>{
+      tab.continuous=true;
+      play(list[0],list,true,historical?watchStart(list[0]):undefined);
+    }));
     for(const v of list){
-      const title=btn(v.title,()=>play(v,list));title.className='ytx-title';
-      title.append(el('small',[v.author,v.duration,v.meta].filter(Boolean).join(' ・ ')));
+      const resume=historical?watchStart(v):undefined;
+      const title=btn(v.title,()=>play(v,list,historical,resume));title.className='ytx-title';
+      const progress=resume?stamp(resume.position)+' から再開':historical&&v.length>0&&v.position>=v.length?'視聴済み':'';
+      title.append(el('small',[progress,v.author,v.duration,v.meta].filter(Boolean).join(' ・ ')));
       const img=el('img');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.src='https://i.ytimg.com/vi/'+v.id+'/default.jpg';
       box.append(line(img,title,btn('＋ 保存',()=>saveTo(v)),...actions(v)));
     }
@@ -262,7 +262,7 @@ export function mount({view,body,form,url,route,signal,extra}){
     const turn=page;
     box.append(btn('履歴をクリア',()=>erase(null,history)));
     historyPages(box,'',()=>signal.aborted||turn!==page,list=>{
-      rows(list,v=>[btn('削除',()=>erase(v,history))]);
+      rows(list,v=>[btn('削除',()=>erase(v,history))],true);
     });
   }
   function searches(){
@@ -686,9 +686,11 @@ export function mount({view,body,form,url,route,signal,extra}){
       const link=el('a'),copy=el('div');
       link.href=root+(v.short?'/shorts/':'/watch?v=')+v.id;
       link.onclick=e=>{
-        if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+        if(e.altKey)return;
         e.stopPropagation();e.preventDefault();
-        play(v,queue,true,h&&(!length||h.position<length-2)?h.position:0);
+        const resume=historical||!length||h?.position<length-2?watchStart(h):null;
+        if(e.isTrusted&&(e.ctrlKey||e.metaKey||e.shiftKey))go(new URL(link.href),resume,e);
+        else play(v,queue,true,resume);
       };
       copy.append(el('strong',v.title),el('small',v.author||'YouTube'));
       if(historical){

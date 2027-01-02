@@ -1308,6 +1308,11 @@ theme.addEventListener('change',applyTheme);
     browseStatus.textContent='';
     updateTools();
   }
+  function openLinkTab(target,event,resume){
+    const tab=makeTab(currentTab.privateMode,target.href);
+    if(resume&&!tab.privateMode)tab.history[0].youtube=resume;
+    if(event.shiftKey)switchTab(tab);else drawTabs();
+  }
   reader.addEventListener('click',event=>{
     if(browseMode.value!=='source')return;
     const link=event.composedPath().find(node=>node.tagName==='A');
@@ -1315,8 +1320,7 @@ theme.addEventListener('change',applyTheme);
     event.preventDefault();
     const target=new URL(link.href);
     if(event.isTrusted&&(event.ctrlKey||event.metaKey||event.shiftKey)){
-      const tab=makeTab(currentTab.privateMode,target.href);
-      if(event.shiftKey)switchTab(tab);else drawTabs();
+      openLinkTab(target,event);
       return;
     }
     const root=reader.firstElementChild?.dataset.sourceBase;
@@ -2755,7 +2759,7 @@ theme.addEventListener('change',applyTheme);
   }
   const youtubeSearch={name:'YouTube',key:'search_query',url:'https://www.youtube.com/results'};
   const youtubeHost=url=>/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(url.hostname);
-  const loadYouTube=()=>import('./browser-youtube.js?v=39');
+  const loadYouTube=()=>import('./browser-youtube.js?v=40');
   function rememberCatalog(tab,result){
     const pages=tab.ytPages??=new Map();
     pages.delete(result.catalog);
@@ -2822,7 +2826,11 @@ theme.addEventListener('change',applyTheme);
         scheduleSave();
       },
       playOnOpen,privateMode:tab.privateMode, tab:tab.videoTools??={},
-      go:target=>{if(!stale()&&currentTab===tab&&youtubeRoute(target))readWebsite(target)}
+      go:(target,resume,newTabEvent)=>{
+        if(stale()||!youtubeRoute(target))return;
+        if(newTabEvent)openLinkTab(target,newTabEvent,resume);
+        else readWebsite(target,true,false,resume);
+      }
     };
     if(route.feed||route.short)extra.seen=shortMemory(extra.library,tab.privateMode);
     const {view,render,searchingWeb,suspend}=youtubeView(url,route,form,runScript,controller.signal,cached?.catalog?cached.items:[],currentTab.mediaFiles??=new Map(),extra);
@@ -2914,7 +2922,7 @@ theme.addEventListener('change',applyTheme);
     if(!stale()&&activeVisit?.scroll!=null)reader.scrollTop=activeVisit.scroll;
     return true;
   }
-  async function readWebsite(target,remember=true,playOnOpen=false){
+  async function readWebsite(target,remember=true,playOnOpen=false,resume){
     if(!currentTab)return;
     const js=currentTab.privateMode?null:siteScripts.get(target.origin);
     const runScript=browseMode.value==='source'&&(js?js==='on':runOnFetch.checked);
@@ -2928,6 +2936,9 @@ theme.addEventListener('change',applyTheme);
     resetReader();
     if(remember&&currentEntry().url!==displayUrl)addVisit(displayUrl);
     activeVisit=currentEntry();
+    // Keep a selected watch's starting point out of the URL. Finishing the
+    // video can now clear it without changing user-supplied timestamp links.
+    if(resume!==undefined&&!currentTab.privateMode)activeVisit.youtube=resume;
     // A full load gets fresh route state. A previous frame's state is gone.
     activeVisit.documentKey={};
     activeVisit.route=0;

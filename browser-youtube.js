@@ -1,5 +1,5 @@
 // Keep remote scripts out of the admin document. Public lists are read as JSON, never as executable markup.
-import {recordPlayback,lastWatch} from './youtube-history.js';
+import {recordPlayback,lastWatch,watchStart} from './youtube-history.js?v=2';
 const site='https://www.youtube.com';
 const videoId=id=>typeof id==='string'&&/^[\w-]{11}$/.test(id);
 const playlistId=id=>typeof id==='string'&&/^[\w-]{2,128}$/.test(id);
@@ -49,8 +49,7 @@ export function youtubeRoute(url){
 export async function previousPosition(route){
   if(!route.id||new URL(route.frame).searchParams.has('start'))return null;
   const old=await lastWatch(route.id).catch(()=>null);
-  if(!old||!Number.isFinite(old.position)||old.position<1||old.length>0&&old.position>=old.length)return null;
-  return {id:route.id,position:Math.floor(old.position)};
+  return watchStart(old);
 }
 
 function initialData(html){
@@ -1037,7 +1036,8 @@ function watchPage(body,route,runScript,signal,items,url,files,extra){
             checkpoint(position,duration,false);
           }
           if(route.short&&playing&&position>0)extra?.seen?.mark(id);
-          extra?.recordTime?.(position,duration,playing,info.playerState===0,info.videoData);
+          extra?.recordTime?.(position,duration,playing,info.playerState===0,info.videoData,
+            info.playerState===2&&Number.isFinite(info.currentTime));
         },{signal:active});
       }
       frame.src=target.href;
@@ -1441,7 +1441,7 @@ export function youtubeView(url,route,form,runScript,signal,items=[],files=new M
       if(!ok||!payload||payload.error)throw Error();
       return payload;
     };
-    import('./browser-youtube-tools.js?v=4').then(({mount})=>{
+    import('./browser-youtube-tools.js?v=5').then(({mount})=>{
       if(!signal.aborted)mount({view,body,form,url,route,signal,extra});
     }).catch(()=>{if(route.libraryPage&&!signal.aborted)body.append(element('p','一覧を読み込めませんでした。'))});
   }

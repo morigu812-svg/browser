@@ -4,6 +4,12 @@ const videoId=id=>typeof id==='string'&&/^[\w-]{11}$/.test(id);
 const channelId=id=>typeof id==='string'&&/^UC[\w-]{22}$/.test(id);
 const channelLink=id=>channelId(id)?root+'/channel/'+id+'/videos':'';
 const clean=v=>typeof v==='string'?v.trim().slice(0,350):'';
+export function watchStart(entry){
+  const position=Math.floor(entry?.position);
+  if(!videoId(entry?.id)||!Number.isFinite(entry.position)||!Number.isSafeInteger(position)||position<1||
+    (entry.length>0&&entry.position>=entry.length))return null;
+  return {id:entry.id,position};
+}
 export function videoInfo(v){
   const id=v?.videoId||v?.id;
   if(!videoId(id))return null;
@@ -135,7 +141,7 @@ export function recordPlayback(extra,signal){
     });
     first=false;dirty=false;lastWrite=performance.now();
   }
-  function record(position,length,playing,ended,metadata){
+  function record(position,length,playing,ended,metadata,paused=false){
     if(signal.aborted)return;
     if(metadata){
       info.title=clean(metadata.title)||info.title;
@@ -145,8 +151,10 @@ export function recordPlayback(extra,signal){
     if(!Number.isFinite(position)||position<0)return;
     const now=performance.now();
     if(!playing||ended){
-      if(entry&&ended&&Number.isFinite(length)&&length>0){
-        entry.position=entry.length=length;dirty=true;
+      if(entry&&(ended||paused)){
+        if(Number.isFinite(length)&&length>0)entry.length=length;
+        entry.position=ended?(entry.length||0):position;
+        dirty=true;
       }
       lastTime=0;flush();
       if(ended)entry=null;
@@ -178,12 +186,13 @@ export function recordPlayback(extra,signal){
     if(first||now-lastWrite>=4000)flush();
   }
   extra.recordTime=record;
-  for(const type of ['playing','timeupdate','pause','ended','seeking']){
+  for(const type of ['playing','timeupdate','pause','ended','seeking','seeked']){
     holder.addEventListener(type,event=>{
       const v=event.target;
       if(v!==holder.querySelector('video'))return;
       if(type==='seeking'){lastTime=0;return;}
-      record(v.currentTime,v.duration,!v.paused&&!v.seeking,v.ended);
+      record(v.currentTime,v.duration,!v.paused&&!v.seeking,v.ended,null,
+        v.paused&&!v.seeking&&(type==='pause'||type==='seeked'));
     },{capture:true,signal});
   }
   signal.addEventListener('abort',flush,{once:true});
